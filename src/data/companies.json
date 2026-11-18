@@ -4,54 +4,101 @@
     "name": "Mahr",
     "logo": null,
     "intro": null,
-    "pdf": null,
     "categories": [],
     "highlights": [],
     "published": false,
-    "confirmed": true
+    "confirmed": true,
+    "catalogue": {
+      "permission": "pending",
+      "embed": "external",
+      "driveId": null,
+      "officialUrl": "https://metrology.mahr.com/fileadmin/catalogs/OnlineCatalogs/Mahr-Metrology/index.php?catalog=Mahr-Metrology-EN-US&lang=en",
+      "enquirePdfBuilt": false
+    }
   },
   {
     "slug": "insize",
     "name": "Insize",
     "logo": null,
     "intro": null,
-    "pdf": null,
     "categories": [],
     "highlights": [],
     "published": false,
-    "confirmed": true
+    "confirmed": true,
+    "catalogue": {
+      "permission": "pending",
+      "embed": "drive",
+      "driveId": null,
+      "officialUrl": "https://www.insize.com/GeneralCatalogues/408791.html",
+      "enquirePdfBuilt": true
+    }
   },
   {
     "slug": "mitutoyo",
     "name": "Mitutoyo",
     "logo": null,
     "intro": null,
-    "pdf": null,
     "categories": [],
     "highlights": [],
     "published": false,
-    "confirmed": false
+    "confirmed": false,
+    "catalogue": {
+      "permission": "pending",
+      "embed": "drive",
+      "driveId": null,
+      "officialUrl": "https://mitutoyoindia.com/product-catalogue/",
+      "enquirePdfBuilt": true
+    }
   },
   {
     "slug": "baker",
     "name": "Baker",
     "logo": null,
     "intro": null,
-    "pdf": null,
     "categories": [],
     "highlights": [],
     "published": false,
-    "confirmed": false
+    "confirmed": false,
+    "catalogue": {
+      "permission": "pending",
+      "embed": "external",
+      "driveId": null,
+      "officialUrl": null,
+      "enquirePdfBuilt": false
+    }
   },
   {
     "slug": "wika",
     "name": "WIKA",
     "logo": null,
     "intro": null,
-    "pdf": null,
     "categories": [],
     "highlights": [],
     "published": false,
-    "confirmed": false
+    "confirmed": false,
+    "catalogue": {
+      "permission": "pending",
+      "embed": "external",
+      "driveId": null,
+      "officialUrl": null,
+      "enquirePdfBuilt": false
+    }
+  },
+  {
+    "slug": "marvel",
+    "name": "Marvel",
+    "logo": null,
+    "intro": null,
+    "categories": [],
+    "highlights": [],
+    "published": false,
+    "confirmed": false,
+    "catalogue": {
+      "permission": "pending",
+      "embed": "external",
+      "driveId": null,
+      "officialUrl": null,
+      "enquirePdfBuilt": false
+    }
   }
 ]

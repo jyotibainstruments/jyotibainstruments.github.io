@@ -32,6 +32,12 @@
       ]
     },
     {
+      "title": "Embedded catalogues",
+      "body": [
+        "When a catalogue is stored on Google Drive, it is loaded only after you tap “Open catalogue”; Google Drive may then set cookies as it serves the document. The site itself makes no request to Google before that tap."
+      ]
+    },
+    {
       "title": "Changes",
       "body": [
         "If the website changes, this page is updated to match. Questions are welcome through the details on the contact page."

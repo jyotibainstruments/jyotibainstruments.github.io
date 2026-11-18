@@ -8,6 +8,7 @@ import WhatsAppButton from '../../components/WhatsAppButton.astro';
 import CtaPanel from '../../components/CtaPanel.astro';
 import CatalogueViewer from '../../components/CatalogueViewer.astro';
 import {
+  companyCatalogueEmbedUrl,
   companyPath,
   displayableAuthorisationForBrand,
   getService,
@@ -18,8 +19,6 @@ import { claims } from '../../config/site';
 import { breadcrumbJsonLd, companyTitle, companyDescription } from '../../lib/seo';
 import { productEnquiry, serviceEnquiry } from '../../lib/whatsapp';
 import { url } from '../../lib/url';
-import { existsSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 
 export function getStaticPaths() {
   return visibleCompanies.map((company) => ({
@@ -44,13 +43,6 @@ const intro = [
   `Browse the ${company.name} catalogue below and enquire on WhatsApp for specifications and pricing.`,
 ];
 
-const posterCandidate = `/catalogues/${company.slug}.jpg`;
-const posterSrc = existsSync(
-  fileURLToPath(new URL(`../../public${posterCandidate}`, import.meta.url)),
-)
-  ? posterCandidate
-  : null;
-
 /* Every company page links to calibration and repair for these instruments. */
 const relatedLinks = [getService('mechanical-pressure'), getService('repairs-and-tool-error-adjustment')];
 
@@ -58,6 +50,7 @@ const others = visibleCompanies.filter((item) => item.slug !== company.slug);
 const enquiryMessage = productEnquiry(`${company.name} instruments`);
 const cantFindMessage = serviceEnquiry(`${company.name} instruments`);
 const authorisation = claims.showAuthorisedBrands ? displayableAuthorisationForBrand(company.slug) : undefined;
+const hasEmbeddedCatalogue = companyCatalogueEmbedUrl(company) !== null;
 ---
 
 <SiteLayout
@@ -96,11 +89,11 @@ const authorisation = claims.showAuthorisedBrands ? displayableAuthorisationForB
 
   <Section tone="surface" labelledby="company-catalogue">
     <SectionHeading id="company-catalogue" title="Catalogue" />
-    <CatalogueViewer slug={company.slug} name={company.name} pdf={company.pdf} poster={posterSrc} categories={company.categories} />
+    <CatalogueViewer company={company} />
   </Section>
 
   {
-    company.pdf && (
+    hasEmbeddedCatalogue && (
       <Section labelledby="company-cantfind">
         <div class="cantfind">
           <div class="cantfind__text">

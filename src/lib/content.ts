@@ -74,6 +74,31 @@ export const offices = parseCollection(
 
 /* Companies */
 
+const companyCatalogueSchema = z
+  .object({
+    permission: z.enum(['granted', 'pending', 'none']).default('pending'),
+    embed: z.enum(['drive', 'self', 'external']).default('external'),
+    driveId: z.string().trim().min(1).nullable().default(null),
+    officialUrl: z.url().nullable().default(null),
+    enquirePdfBuilt: z.boolean().default(false),
+  })
+  .superRefine((catalogue, ctx) => {
+    if (catalogue.permission !== 'granted' && catalogue.driveId) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['driveId'],
+        message: 'driveId is allowed only when permission is "granted"',
+      });
+    }
+    if (catalogue.embed === 'drive' && catalogue.permission === 'granted' && !catalogue.driveId) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['driveId'],
+        message: 'A Drive embed needs a driveId once permission is granted',
+      });
+    }
+  });
+
 const companySchema = z.object({
   slug: z
     .string()
@@ -100,9 +125,17 @@ const companySchema = z.object({
     .default([]),
   published: z.boolean(),
   confirmed: z.boolean().default(false),
+  catalogue: companyCatalogueSchema.default({
+    permission: 'pending',
+    embed: 'external',
+    driveId: null,
+    officialUrl: null,
+    enquirePdfBuilt: false,
+  }),
 });
 
 export type Company = z.infer<typeof companySchema>;
+export type CompanyCatalogue = z.infer<typeof companyCatalogueSchema>;
 
 export const companies = parseCollection(
   'companies',
@@ -120,10 +153,40 @@ export const companies = parseCollection(
             message: `PDF must be "/catalogues/${item.slug}.pdf"`,
           });
         }
+        const driveId = item.catalogue.driveId;
+        const embeddable =
+          item.catalogue.permission === 'granted' && !!driveId && item.catalogue.embed !== 'external';
+        if (item.published && !embeddable) {
+          ctx.addIssue({
+            code: 'custom',
+            path: [index, 'published'],
+            message:
+              'A company may be published only when catalogue.permission is "granted" and a Drive file ID is present',
+          });
+        }
+        if (driveId && item.catalogue.permission !== 'granted') {
+          ctx.addIssue({
+            code: 'custom',
+            path: [index, 'catalogue'],
+            message: 'Catalogue cannot be embedded while permission is not "granted"',
+          });
+        }
       });
     }),
   companiesJson,
 );
+
+export function companyCatalogueEmbedUrl(company: Company): string | null {
+  const { permission, embed, driveId } = company.catalogue;
+  if (embed !== 'drive' || permission !== 'granted' || !driveId) return null;
+  return `https://drive.google.com/file/d/${driveId}/preview`;
+}
+
+export function companyCatalogueViewUrl(company: Company): string | null {
+  const { permission, embed, driveId } = company.catalogue;
+  if (embed !== 'drive' || permission !== 'granted' || !driveId) return null;
+  return `https://drive.google.com/file/d/${driveId}/view`;
+}
 
 /* Clients */
 
@@ -658,7 +721,7 @@ const certificateSchema = z.object({
   signatory: z.string().min(1).nullable().default(null),
   eventDates: z.string().min(1).nullable().default(null),
   venue: z.string().min(1).nullable().default(null),
-  embedUrl: z.string().url().nullable().default(null),
+  embedUrl: z.url().nullable().default(null),
 });
 
 export type Certificate = z.infer<typeof certificateSchema>;
