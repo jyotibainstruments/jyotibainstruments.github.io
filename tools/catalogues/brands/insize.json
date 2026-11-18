@@ -1,0 +1,12 @@
+{
+  "slug": "insize",
+  "name": "Insize",
+  "mode": "inline",
+  "sourceHint": "108B.pdf",
+  "skipPages": [[1, 8], [503, 512]],
+  "codeRegex": "\\b(?:[A-Z]{2,6}[A-Z0-9]*|\\d{4})-[A-Z0-9]{1,16}(?:-[A-Z0-9]{1,16}){0,2}\\b",
+  "prefixBlocklist": ["ISO", "ASTM", "GB", "JIS", "DIN", "EN", "BS", "IEC", "ANSI", "SAE", "TYPE", "BUILT", "COUNTER", "PEN", "CE", "ROHS"],
+  "excludeTokens": ["TYPE-C", "BUILT-IN", "COUNTER-CLOCKWISE", "PEN-TYPE"],
+  "maxLinksPerPage": 250,
+  "notes": "Insize codes are usually inline headings (CODE ...) or cells in spur/accessory tables. Numeric-only codes require a four-digit prefix; 3-digit pairs are page/dimension ranges."
+}

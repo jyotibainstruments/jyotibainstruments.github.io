@@ -30,3 +30,10 @@ Thumbs.db
 
 # Local certificate originals (never commit)
 inbox/
+
+# Catalogue pipeline outputs (never commit; generated locally)
+build/
+reports/
+tools/catalogues/.venv/
+__pycache__/
+*.pyc

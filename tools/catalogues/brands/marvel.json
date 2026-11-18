@@ -1,0 +1,11 @@
+{
+  "slug": "marvel",
+  "name": "Marvel",
+  "mode": "inline",
+  "sourceHint": "Marvel Products Catalog.pdf",
+  "skipBuild": true,
+  "skipReason": "The inbox file is the Marvel Engineering Company brochure (flue-gas analysers, coal testing, flow meters), not the Markvel brand named on the JIE brochure. Identity must be confirmed by the owner before any links are added.",
+  "skipPages": [],
+  "codeRegex": "\\b[A-Z][A-Z0-9]{1,8}-[A-Z0-9]{1,12}\\b",
+  "maxLinksPerPage": 250
+}

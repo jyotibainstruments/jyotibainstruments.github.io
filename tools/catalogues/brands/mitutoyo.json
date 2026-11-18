@@ -1,0 +1,11 @@
+{
+  "slug": "mitutoyo",
+  "name": "Mitutoyo",
+  "mode": "table",
+  "sourceHint": "D-BOOK_2024E.pdf",
+  "skipPages": [[1, 30], [567, 576]],
+  "headerPattern": "Code\\s+No\\.?",
+  "codeRegex": "\\b(?:\\d{3}-\\d{3}(?:-\\d{2})?|\\d{6})\\b",
+  "maxLinksPerPage": 250,
+  "notes": "Order numbers under a Code No. header: 3-3, 3-3-2 and six-digit numeric codes. Codes on the header line are included; the 3-digit prefix requirement excludes section/page references such as 01-11 and 07-104."
+}
