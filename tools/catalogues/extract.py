@@ -73,6 +73,7 @@ class Product:
     confidence: str
     wa_message: str
     pill: tuple[float, float, float, float] | None = None
+    card: tuple[float, float, float, float] | None = None
     note: str = ""
 
     def to_dict(self) -> dict:
@@ -85,6 +86,7 @@ class Product:
             "confidence": self.confidence,
             "wa_message": self.wa_message,
             "pill": [round(value, 2) for value in self.pill] if self.pill else None,
+            "card": [round(value, 2) for value in self.card] if self.card else None,
             "note": self.note,
         }
 
@@ -537,6 +539,10 @@ _MARVEL_PROSE = re.compile(
     re.IGNORECASE,
 )
 _MARVEL_CODE_START = re.compile(r"^(with|for|and|the)\b", re.IGNORECASE)
+_MARVEL_CODE_PROSE = re.compile(
+    r"\b(audio|field|sensors|using|up|from|with|and|the|range|analysers|monitoring)\b",
+    re.IGNORECASE,
+)
 
 
 def _marvel_name_ok(text: str) -> bool:
@@ -580,7 +586,7 @@ def extract_heading_codes(doc: fitz.Document, config: dict, number: str) -> tupl
                 if _marvel_name_ok(text):
                     names[index].append((line.y, text))
 
-        kept: list[tuple[str, tuple, Line, str, str]] = []
+        kept: list[tuple[str, tuple, Line, str, str, int]] = []
         seen_codes: set[str] = set()
         for line in lines:
             for index, (x0, x1) in enumerate(code_zones):
@@ -598,7 +604,12 @@ def extract_heading_codes(doc: fitz.Document, config: dict, number: str) -> tupl
                 code = code.strip(" .,;:")
                 if not code or not code_re.fullmatch(code):
                     continue
-                if not re.search(r"\d", code) or standards.search(code) or _MARVEL_CODE_START.search(code):
+                if (
+                    not re.search(r"\d", code)
+                    or standards.search(code)
+                    or _MARVEL_CODE_START.search(code)
+                    or _MARVEL_CODE_PROSE.search(code)
+                ):
                     continue
                 if re.fullmatch(r"\d{1,2}", code):
                     continue
@@ -617,14 +628,33 @@ def extract_heading_codes(doc: fitz.Document, config: dict, number: str) -> tupl
                     max(word[3] for word in zone_words),
                 )
                 seen_codes.add(code)
-                kept.append((code, bbox, line, name, confidence))
+                kept.append((code, bbox, line, name, confidence, index))
 
         stats["candidates"] += len(kept)
         if len(kept) > int(config.get("maxLinksPerPage", 250)):
             stats["over_cap"] += len(kept) - int(config.get("maxLinksPerPage", 250))
             kept = kept[: int(config.get("maxLinksPerPage", 250))]
 
-        for code, bbox, _, name, confidence in kept:
+        cards: dict[int, tuple[float, float, float, float]] = {}
+        if config.get("linkMode") == "card":
+            card_xzones = [tuple(pair) for pair in config.get("cardXZones", [])]
+            bottom = float(config.get("cardBottomY", 795))
+            for zone_index in sorted({item[5] for item in kept}):
+                starts = sorted({round(item[2].y, 1) for item in kept if item[5] == zone_index})
+                for position, start in enumerate(starts):
+                    y0 = max(8.0, start - 6)
+                    next_start = starts[position + 1] if position + 1 < len(starts) else bottom
+                    y1 = min(bottom, max(y0 + 16, next_start - 6))
+                    x0, x1 = card_xzones[zone_index] if zone_index < len(card_xzones) else (20.0, page.rect.width - 4)
+                    cards[zone_index] = (x0, y0, x1, y1)
+                    # Store per-start rectangles so products sharing a heading
+                    # band use the same card.
+                    cards[(zone_index, start)] = (x0, y0, x1, y1)
+
+        for code, bbox, line, name, confidence, zone_index in kept:
+            card = None
+            if config.get("linkMode") == "card":
+                card = cards.get((zone_index, round(line.y, 1))) or cards.get(zone_index)
             products.append(
                 Product(
                     brand=config["name"],
@@ -634,6 +664,7 @@ def extract_heading_codes(doc: fitz.Document, config: dict, number: str) -> tupl
                     bbox=bbox,
                     confidence=confidence,
                     wa_message=make_message(config["name"], code, name, page_number),
+                    card=card,
                 )
             )
 

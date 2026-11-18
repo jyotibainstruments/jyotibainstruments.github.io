@@ -249,6 +249,34 @@ def qa_brand(mapping, config: dict, number: str) -> tuple[bool, Path]:
         link_detail += f"; overlapping rectangles on {overlapping_links[:10]}"
     result["links"] = ("PASS" if link_ok else "FAIL", link_detail)
 
+    if config.get("linkMode") == "card":
+        card_issues: list[str] = []
+        expected_card_rects: set[tuple[float, ...]] = set()
+        for product in products:
+            card = product.get("card")
+            if not card:
+                card_issues.append(f"page {product['page']}: {product['code']} has no card rectangle")
+                continue
+            rect = fitz.Rect(card)
+            code_rect = fitz.Rect(product["bbox"])
+            if not rect.contains(code_rect):
+                card_issues.append(f"page {product['page']}: {product['code']} code is outside its card")
+            expected_card_rects.add(rect_key(rect))
+            page_no = int(product["page"])
+            if page_no <= output.page_count:
+                actual = {
+                    rect_key(fitz.Rect(link["from"]))
+                    for link in output.load_page(page_no - 1).get_links()
+                }
+                if rect_key(rect) not in actual:
+                    card_issues.append(f"page {page_no}: card link for {product['code']} is missing")
+        result["card_links"] = (
+            "PASS" if not card_issues else "FAIL",
+            f"{len(products)} transparent card links, each containing its code"
+            if not card_issues
+            else "; ".join(card_issues[:8]),
+        )
+
     # 4. Coverage of recorded code cells (button links are a separate tap target).
     product_keys = {(int(product["page"]), product["code"]) for product in products}
     linked_keys = linked_products & product_keys

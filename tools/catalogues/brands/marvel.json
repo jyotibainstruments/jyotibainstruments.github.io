@@ -7,6 +7,9 @@
   "codeRegex": "[A-Za-z0-9][A-Za-z0-9\\-/,+ ]{1,30}",
   "codeXZones": [[180, 300], [470, 595]],
   "nameXZones": [[20, 180], [300, 470]],
+  "linkMode": "card",
+  "cardXZones": [[20, 298], [302, 592]],
+  "cardBottomY": 795,
   "excludeTokens": ["ASTM", "ISO", "UNI", "EN", "USEPA", "AISI", "RS232", "RS422", "USB", "IP65", "CFR", "MCERTS", "TUV"],
   "maxLinksPerPage": 250,
   "notes": "Owner confirmed 2026-11-18 that Marvel (not Markvel) is the intended brand. Model numbers are inline headings in two columns: the code sits in the right part of each column (x 180-300 or 470-595) on the same or next line as the descriptive product title in the left part. No table header exists."

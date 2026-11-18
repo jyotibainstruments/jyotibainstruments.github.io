@@ -11,7 +11,8 @@ These scripts profile the manufacturer PDFs in `inbox/Catalogues/`, build WhatsA
 - Extracted product lists derive from copyrighted catalogues: never publish them and never generate HTML product pages from them.
 - The only PDF changes are URI link annotations over product codes and small crimson "Enquire" pills where there is free space. No re-typing, recolouring, cropping, redaction, recompression or removal of branding.
 - No invented data. Names and codes come only from page text. No prices.
-- Visible **Enquire now** buttons are ~76×20 pt crimson with a gold edge and bold white base-14 text. Each button is its own link annotation; the underlying code cell always keeps its link too. Buttons are placed only where they do not overlap catalogue content, other buttons or link rectangles.
+- Visible **Enquire now** buttons are ~76×20 pt crimson with a gold edge and bold white base-14 text. Each button is its own link annotation; the underlying code cell keeps its link too. Buttons are placed only where they do not overlap catalogue content, other buttons or link rectangles.
+- For catalogues with a `linkMode: "card"` config (Marvel), the button is a **transparent link over the whole product card** instead: title, code, description and image are all tappable, so every product gets a button even where there is no free space for a visible pill. The code-level link is replaced, not duplicated, to keep link rectangles non-overlapping.
 
 ## Setup (Windows)
 

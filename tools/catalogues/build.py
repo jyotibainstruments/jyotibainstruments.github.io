@@ -122,7 +122,7 @@ def link_rect(code_rect: tuple[float, float, float, float], existing: list[fitz.
 
 
 def add_links_and_pills(
-    doc: fitz.Document, products: list[Product], number: str
+    doc: fitz.Document, products: list[Product], number: str, card_mode: bool = False
 ) -> tuple[int, int, int, list[int]]:
     by_page: dict[int, list[Product]] = {}
     for product in products:
@@ -143,11 +143,17 @@ def add_links_and_pills(
                 # Leave room for the 250-link hard cap, including any original
                 # annotations already on the page.
                 continue
-            rect = link_rect(product.bbox, link_rects)
+            if card_mode and product.card:
+                # Transparent button: the whole product card is the tap target.
+                rect = fitz.Rect(*product.card)
+            else:
+                rect = link_rect(product.bbox, link_rects)
             uri = make_uri(number, product.wa_message)
             page.insert_link({"kind": fitz.LINK_URI, "from": rect, "uri": uri})
             link_rects.append(rect)
             code_links += 1
+            if card_mode:
+                continue
 
             if len(link_rects) >= MAX_LINKS_PER_PAGE:
                 continue
@@ -263,7 +269,10 @@ def main(argv: list[str] | None = None) -> int:
 
         shutil.copyfile(mapping.pdf_path, out_pdf)
         doc = fitz.open(out_pdf)
-        code_links, pill_links, links_added, pages_without_space = add_links_and_pills(doc, products, number)
+        card_mode = config.get("linkMode") == "card"
+        code_links, pill_links, links_added, pages_without_space = add_links_and_pills(
+            doc, products, number, card_mode=card_mode
+        )
         # PyMuPDF requires the exact path string used to open the file for an
         # incremental save, not an equivalent absolute path.
         doc.save(doc.name, incremental=True, encryption=fitz.PDF_ENCRYPT_KEEP, deflate_images=False)
@@ -276,13 +285,13 @@ def main(argv: list[str] | None = None) -> int:
         safe_write_csv(
             out_dir / "products.csv",
             products_json,
-            ["brand", "code", "name", "page", "bbox", "confidence", "wa_message"],
+            ["brand", "code", "name", "page", "bbox", "confidence", "wa_message", "card", "pill"],
         )
         # A copy in the report folder makes owner review easy without exposing it.
         safe_write_csv(
             report_dir / "products.csv",
             products_json,
-            ["brand", "code", "name", "page", "bbox", "confidence", "wa_message"],
+            ["brand", "code", "name", "page", "bbox", "confidence", "wa_message", "card", "pill"],
         )
 
         warning = (
@@ -299,17 +308,29 @@ def main(argv: list[str] | None = None) -> int:
             f"- Source: `{mapping.pdf_path.as_posix()}` ({format_bytes(source_size)}, {page_count} pages)\n"
             f"- Output: `{out_pdf.as_posix()}` ({format_bytes(output_size)}, {page_count} pages)\n"
             f"- Products found: {len(products)} on {pages_with_products} pages\n"
-            f"- Links added: {links_added} total ({code_links} over code cells, {pill_links} over visible Enquire now buttons)\n"
-            f"- Enquire now buttons placed: {pill_links} (code links kept where no free space)\n"
+            f"- Links added: {links_added} total ({code_links} over "
+            + ("transparent product cards" if card_mode else "code cells")
+            + f", {pill_links} over visible Enquire now buttons)\n"
+            f"- Enquire now buttons placed: {pill_links}" + (
+                " (transparent full-card links: every product card is the tap target)\n"
+                if card_mode
+                else " (code links kept where no free space)\n"
+            ) +
             f"- Pages with no free pill space: {len(pages_without_space)}\n"
             f"- Rows skipped (no name): {stats.get('no_name', 0)}\n"
             f"- Rows over the 250-link cap: {stats.get('over_cap', 0)}\n"
             f"- Pages skipped by config: {stats.get('skipped_pages', 0)}\n"
             f"{warning}\n"
             "No catalogue content was re-typed, recoloured, cropped, redacted, recompressed or removed. "
-            "The only additions are URI link annotations over product codes and larger crimson 'Enquire now' "
-            "buttons (gold edge, white bold base-14 text, ~76×20 pt) with their own tappable links where free "
-            "space existed. The PDF was saved incrementally so original objects stay untouched.\n"
+            + (
+                "The only additions are transparent URI link annotations covering each complete product card "
+                "(name, description and image), so every product is tappable. "
+                if card_mode
+                else "The only additions are URI link annotations over product codes and larger crimson "
+                "'Enquire now' buttons (gold edge, white bold base-14 text, ~76×20 pt) with their own tappable "
+                "links where free space existed. "
+            )
+            + "The PDF was saved incrementally so original objects stay untouched.\n"
         )
         safe_write_text(report_dir / "build.md", build_note)
 
