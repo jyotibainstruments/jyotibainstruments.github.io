@@ -191,6 +191,36 @@ def _span_heading_candidates(page: fitz.Page, max_y: float) -> list[tuple[float,
     return candidates
 
 
+def _subtitle_below(page: fitz.Page, title_y: float) -> str | None:
+    """Return a small descriptive line just under a large product title."""
+    try:
+        blocks = page.get_text("dict")["blocks"]
+    except Exception:
+        return None
+    options: list[tuple[float, str]] = []
+    for block in blocks:
+        if block.get("type") != 0:
+            continue
+        for line in block.get("lines", []):
+            for span in line.get("spans", []):
+                text = (span.get("text") or "").strip()
+                size = span.get("size", 0)
+                y = span["bbox"][1]
+                if not text or size < 9.5 or size > 11.5:
+                    continue
+                if y < title_y + 8 or y > title_y + 30:
+                    continue
+                if len(_alpha_words(text)) < 2:
+                    continue
+                if text.lower() in _HEADING_REJECT or text.isupper():
+                    continue
+                options.append((y, text))
+    if not options:
+        return None
+    options.sort()
+    return options[0][1]
+
+
 def page_heading(page: fitz.Page, config: dict, header_y: float | None = None) -> str | None:
     max_y = header_y if header_y is not None else page.rect.height
     candidates = _span_heading_candidates(page, max_y)
@@ -206,6 +236,10 @@ def page_heading(page: fitz.Page, config: dict, header_y: float | None = None) -
         for y, following in candidates[idx + 1 : idx + 2]:
             if y - candidates[idx][0] < 22 and following.upper().startswith("SERIES"):
                 text = f"{text} {following}"
+        if config.get("headingIncludeSubtitle"):
+            subtitle = _subtitle_below(page, candidates[idx][0])
+            if subtitle and subtitle.lower() not in text.lower():
+                text = f"{text} {subtitle}"
         return clean_name(text)
 
     text = candidates[0][1]
@@ -377,19 +411,20 @@ def page_number_skipped(page_number: int, config: dict) -> bool:
     return False
 
 
-def _mitutoyo_headers(line: Line) -> list[dict]:
-    """Find each 'Code No.' label on a line (there may be two side by side)."""
+def _table_headers(line: Line, config: dict) -> list[dict]:
+    """Find each 'Code No.' / 'Order no.' label on a line."""
     words = sorted(line.words, key=lambda item: item[0])
+    prefix = "order" if "order" in config.get("headerPattern", "").lower() else "code"
     headers: list[dict] = []
     index = 0
     while index < len(words):
         token = words[index][4].strip(".,;:()[]").lower()
-        if not token.startswith("code"):
+        if not token.startswith(prefix):
             index += 1
             continue
         x0 = words[index][0]
         x1 = words[index][2]
-        # The next short token is usually "No.", "No.*1" or "No.)".
+        # The next short token is usually "No.", "no." or "no.*1".
         if index + 1 < len(words):
             next_token = words[index + 1][4].strip(".,;:()[]").lower()
             if next_token.startswith("no"):
@@ -404,6 +439,7 @@ def extract_mitutoyo(doc: fitz.Document, config: dict, number: str) -> tuple[lis
     products: list[Product] = []
     stats = {"no_name": 0, "over_cap": 0, "candidates": 0, "skipped_pages": 0, "no_heading": 0}
     code_re = re.compile(config["codeRegex"])
+    header_re = re.compile(config.get("headerPattern", r"Code\s+No\."), re.IGNORECASE)
     previous_heading: str | None = None
 
     for page_index in range(doc.page_count):
@@ -417,7 +453,8 @@ def extract_mitutoyo(doc: fitz.Document, config: dict, number: str) -> tuple[lis
 
         header_groups: list[dict] = []
         for line in lines:
-            header_groups.extend(_mitutoyo_headers(line))
+            if header_re.search(line.text):
+                header_groups.extend(_table_headers(line, config))
         if not header_groups:
             continue
 

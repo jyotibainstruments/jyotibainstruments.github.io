@@ -119,7 +119,7 @@ Notes:
 
 - `catalogue.embed` is `drive` for uploaded annotated copies, `external` for a manufacturer's website link plus WhatsApp, and `self` for a small self-hosted PDF.js file. Nothing from Google loads before a visitor taps "Open catalogue".
 - The Mitutoyo copy is ~192 MB; Drive previews can fail on files that large. `npm run catalogues:build -- mitutoyo -- --split 250` writes smaller parts. Test a real embed before granting permission.
-- A Mahr PDF has not been supplied. The official Mahr catalogue is an online flipbook and is never scraped.
+- A Mahr PDF has now been supplied (`Mahr-Metrology-EN-US.pdf`) and is built like the other brands. The older official Mahr flipbook is never scraped.
 - `PUBLIC_SHOW_DRAFTS=1 npm run dev` previews unpublished companies during development only.
 
 ## Change the WhatsApp number

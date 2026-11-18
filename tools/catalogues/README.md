@@ -11,6 +11,7 @@ These scripts profile the manufacturer PDFs in `inbox/Catalogues/`, build WhatsA
 - Extracted product lists derive from copyrighted catalogues: never publish them and never generate HTML product pages from them.
 - The only PDF changes are URI link annotations over product codes and small crimson "Enquire" pills where there is free space. No re-typing, recolouring, cropping, redaction, recompression or removal of branding.
 - No invented data. Names and codes come only from page text. No prices.
+- Visible **Enquire now** buttons are ~76×20 pt crimson with a gold edge and bold white base-14 text. Each button is its own link annotation; the underlying code cell always keeps its link too. Buttons are placed only where they do not overlap catalogue content, other buttons or link rectangles.
 
 ## Setup (Windows)
 
@@ -45,7 +46,7 @@ An omitted brand argument processes every mapped catalogue. Brand configs live i
 
 ## Brand mapping
 
-- `108B.pdf` → Insize (cover page text and INSIZE copyright).
+- `108B.pdf` → Insize (cover page text and INSIZE copyright); included in every build.
 - `D-BOOK_2024E.pdf` → Mitutoyo (Mitutoyo accreditation lists and legal notice).
+- `Mahr-Metrology-EN-US.pdf` → Mahr (676-page PDF product catalog; `Order no.` tables). Page 2 is image-only and skipped.
 - `Marvel Products Catalog.pdf` → skipped: it is the Marvel Engineering Company brochure, not "Markvel". See `docs/OPEN_QUESTIONS.md`.
-- No Mahr PDF is supplied; Mahr is not scraped from its online flipbook.

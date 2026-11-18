@@ -40,7 +40,7 @@ MESSAGE_RE = re.compile(
     r"page (?P<page>\d+) of the (?P<brand2>.+?) catalogue\. "
     r"Please share price and availability\."
 )
-ENQUIRE_RE = re.compile(r"\bEnquire\b")
+ENQUIRE_RE = re.compile(r"\bEnquire(?:\s+now)?\b")
 
 
 class QuietHandler(SimpleHTTPRequestHandler):
@@ -167,6 +167,7 @@ def qa_brand(mapping, config: dict, number: str) -> tuple[bool, Path]:
     overlapping_links: list[int] = []
     over_cap_pages: list[int] = []
     wa_links = 0
+    linked_products: set[tuple[int, str]] = set()
     links_by_page: dict[int, list[dict]] = {}
 
     for index in range(min(source.page_count, output.page_count)):
@@ -214,6 +215,7 @@ def qa_brand(mapping, config: dict, number: str) -> tuple[bool, Path]:
                 link_errors.append(f"page {page_no}: unexpected message text")
                 continue
             code = match.group("code")
+            linked_products.add((page_no, code))
             if int(match.group("page")) != page_no:
                 link_errors.append(f"page {page_no}: message says page {match.group('page')}")
             if match.group("brand") != config["name"] or match.group("brand2") != config["name"]:
@@ -239,11 +241,14 @@ def qa_brand(mapping, config: dict, number: str) -> tuple[bool, Path]:
         link_detail += f"; overlapping rectangles on {overlapping_links[:10]}"
     result["links"] = ("PASS" if link_ok else "FAIL", link_detail)
 
-    # 4. Coverage.
-    coverage = (wa_links / len(products) * 100) if products else 0.0
+    # 4. Coverage of recorded code cells (button links are a separate tap target).
+    product_keys = {(int(product["page"]), product["code"]) for product in products}
+    linked_keys = linked_products & product_keys
+    coverage = (len(linked_keys) / len(product_keys) * 100) if product_keys else 0.0
     result["coverage"] = (
         "PASS" if coverage >= 98.0 else "FAIL",
-        f"{wa_links} links / {len(products)} recorded code cells = {coverage:.2f}%",
+        f"{len(linked_keys)} of {len(product_keys)} recorded code cells linked = {coverage:.2f}% "
+        f"({wa_links} total links including visible buttons)",
     )
 
     # Pages that look orderable but got no links.

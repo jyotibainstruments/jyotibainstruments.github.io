@@ -1,0 +1,12 @@
+{
+  "slug": "mahr",
+  "name": "Mahr",
+  "mode": "table",
+  "sourceHint": "Mahr-Metrology-EN-US.pdf",
+  "skipPages": [[1, 19], [666, 676]],
+  "headerPattern": "Order\\s*no\\.?",
+  "codeRegex": "\\b\\d{7}\\b",
+  "headingIncludeSubtitle": true,
+  "maxLinksPerPage": 250,
+  "notes": "Mahr seven-digit order numbers in tables under an Order no. header. Page 2 is image-only; front matter and the closing services/legal section are skipped. The 16pt product title plus the 10pt subtitle provide the product name."
+}

@@ -10,10 +10,10 @@
     "confirmed": true,
     "catalogue": {
       "permission": "pending",
-      "embed": "external",
+      "embed": "drive",
       "driveId": null,
       "officialUrl": "https://metrology.mahr.com/fileadmin/catalogs/OnlineCatalogs/Mahr-Metrology/index.php?catalog=Mahr-Metrology-EN-US&lang=en",
-      "enquirePdfBuilt": false
+      "enquirePdfBuilt": true
     }
   },
   {

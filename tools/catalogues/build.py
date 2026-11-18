@@ -31,9 +31,14 @@ from common import (
 )
 from extract import Product, extract, make_uri
 
-PILL_WIDTH = 38.0
-PILL_HEIGHT = 12.0
+PILL_WIDTH = 76.0
+PILL_HEIGHT = 20.0
 PILL_FILL = (0x74 / 255, 0x09 / 255, 0x2B / 255)
+PILL_EDGE = (0xB9 / 255, 0x7F / 255, 0x0F / 255)
+PILL_TEXT = "Enquire now"
+PILL_FONT = "hebo"
+PILL_FONTSIZE = 9.0
+MAX_LINKS_PER_PAGE = 250
 WARN_SIZE = 90_000_000
 
 
@@ -61,13 +66,23 @@ def page_content_boxes(page: fitz.Page) -> list[fitz.Rect]:
     return [fitz.Rect(box.x0 - 0.6, box.y0 - 0.6, box.x1 + 0.6, box.y1 + 0.6) for box in boxes]
 
 
-def find_pill_rect(page: fitz.Page, code_rect: fitz.Rect, occupied: list[fitz.Rect]) -> fitz.Rect | None:
-    candidates = [
-        fitz.Rect(code_rect.x1 + 4, code_rect.y0 - 0.5, code_rect.x1 + 4 + PILL_WIDTH, code_rect.y0 - 0.5 + PILL_HEIGHT),
-        fitz.Rect(code_rect.x0 - 4 - PILL_WIDTH, code_rect.y0 - 0.5, code_rect.x0 - 4, code_rect.y0 - 0.5 + PILL_HEIGHT),
-        fitz.Rect(code_rect.x0, code_rect.y1 + 4, code_rect.x0 + PILL_WIDTH, code_rect.y1 + 4 + PILL_HEIGHT),
-        fitz.Rect(code_rect.x0, code_rect.y0 - 4 - PILL_HEIGHT, code_rect.x0 + PILL_WIDTH, code_rect.y0 - 4),
-    ]
+def find_pill_rect(
+    page: fitz.Page,
+    code_rect: fitz.Rect,
+    occupied: list[fitz.Rect],
+    link_rects: list[fitz.Rect],
+) -> fitz.Rect | None:
+    candidates: list[fitz.Rect] = []
+    # Try progressively further away, right first, then left, below and above.
+    for offset in (3, 10, 18, 26, 34):
+        candidates.extend(
+            [
+                fitz.Rect(code_rect.x1 + offset, code_rect.y0 - 4, code_rect.x1 + offset + PILL_WIDTH, code_rect.y0 - 4 + PILL_HEIGHT),
+                fitz.Rect(code_rect.x0 - offset - PILL_WIDTH, code_rect.y0 - 4, code_rect.x0 - offset, code_rect.y0 - 4 + PILL_HEIGHT),
+                fitz.Rect(code_rect.x0, code_rect.y1 + offset, code_rect.x0 + PILL_WIDTH, code_rect.y1 + offset + PILL_HEIGHT),
+                fitz.Rect(code_rect.x0, code_rect.y0 - offset - PILL_HEIGHT, code_rect.x0 + PILL_WIDTH, code_rect.y0 - offset),
+            ]
+        )
     margin = 4.0
     for candidate in candidates:
         if candidate.x0 < margin or candidate.y0 < margin:
@@ -76,21 +91,22 @@ def find_pill_rect(page: fitz.Page, code_rect: fitz.Rect, occupied: list[fitz.Re
             continue
         if any(candidate.intersects(box) for box in occupied):
             continue
+        if any(candidate.intersects(box) for box in link_rects):
+            continue
         return candidate
     return None
 
 
 def draw_pill(page: fitz.Page, rect: fitz.Rect) -> None:
-    page.draw_rect(rect, color=None, fill=PILL_FILL, width=0, overlay=True)
-    text = "Enquire"
-    width = fitz.get_text_length(text, fontname="helv", fontsize=6.8)
+    page.draw_rect(rect, color=PILL_EDGE, fill=PILL_FILL, width=0.8, overlay=True)
+    width = fitz.get_text_length(PILL_TEXT, fontname=PILL_FONT, fontsize=PILL_FONTSIZE)
     x = rect.x0 + (rect.width - width) / 2
-    y = rect.y1 - 3.6
+    y = rect.y0 + 14
     page.insert_text(
         (x, y),
-        text,
-        fontname="helv",
-        fontsize=6.8,
+        PILL_TEXT,
+        fontname=PILL_FONT,
+        fontsize=PILL_FONTSIZE,
         color=(1, 1, 1),
         overlay=True,
     )
@@ -107,40 +123,49 @@ def link_rect(code_rect: tuple[float, float, float, float], existing: list[fitz.
 
 def add_links_and_pills(
     doc: fitz.Document, products: list[Product], number: str
-) -> tuple[int, int, list[int]]:
+) -> tuple[int, int, int, list[int]]:
     by_page: dict[int, list[Product]] = {}
     for product in products:
         by_page.setdefault(product.page, []).append(product)
 
-    links_added = 0
-    pills_added = 0
+    code_links = 0
+    pill_links = 0
     pages_without_space: list[int] = []
 
     for page_number, page_products in sorted(by_page.items()):
         page = doc.load_page(page_number - 1)
         occupied = page_content_boxes(page)
-        existing_rects = [fitz.Rect(link["from"]) for link in page.get_links()]
+        link_rects = [fitz.Rect(link["from"]) for link in page.get_links()]
         space_found = False
 
         for product in page_products:
-            rect = link_rect(product.bbox, existing_rects)
+            if len(link_rects) >= MAX_LINKS_PER_PAGE:
+                # Leave room for the 250-link hard cap, including any original
+                # annotations already on the page.
+                continue
+            rect = link_rect(product.bbox, link_rects)
             uri = make_uri(number, product.wa_message)
             page.insert_link({"kind": fitz.LINK_URI, "from": rect, "uri": uri})
-            existing_rects.append(rect)
-            links_added += 1
+            link_rects.append(rect)
+            code_links += 1
 
-            pill = find_pill_rect(page, fitz.Rect(*product.bbox), occupied)
+            if len(link_rects) >= MAX_LINKS_PER_PAGE:
+                continue
+            pill = find_pill_rect(page, fitz.Rect(*product.bbox), occupied, link_rects)
             if pill is not None:
                 draw_pill(page, pill)
+                # The visible button must be tappable, so give it the same URI.
+                page.insert_link({"kind": fitz.LINK_URI, "from": pill, "uri": uri})
+                link_rects.append(pill)
                 product.pill = (pill.x0, pill.y0, pill.x1, pill.y1)
                 occupied.append(fitz.Rect(pill.x0 - 0.6, pill.y0 - 0.6, pill.x1 + 0.6, pill.y1 + 0.6))
-                pills_added += 1
+                pill_links += 1
                 space_found = True
 
         if not space_found:
             pages_without_space.append(page_number)
 
-    return links_added, pills_added, pages_without_space
+    return code_links, pill_links, code_links + pill_links, pages_without_space
 
 
 def split_output(path: Path, slug: str, pages_per_part: int) -> list[Path]:
@@ -238,7 +263,7 @@ def main(argv: list[str] | None = None) -> int:
 
         shutil.copyfile(mapping.pdf_path, out_pdf)
         doc = fitz.open(out_pdf)
-        links_added, pills_added, pages_without_space = add_links_and_pills(doc, products, number)
+        code_links, pill_links, links_added, pages_without_space = add_links_and_pills(doc, products, number)
         # PyMuPDF requires the exact path string used to open the file for an
         # incremental save, not an equivalent absolute path.
         doc.save(doc.name, incremental=True, encryption=fitz.PDF_ENCRYPT_KEEP, deflate_images=False)
@@ -274,21 +299,22 @@ def main(argv: list[str] | None = None) -> int:
             f"- Source: `{mapping.pdf_path.as_posix()}` ({format_bytes(source_size)}, {page_count} pages)\n"
             f"- Output: `{out_pdf.as_posix()}` ({format_bytes(output_size)}, {page_count} pages)\n"
             f"- Products found: {len(products)} on {pages_with_products} pages\n"
-            f"- Links added: {links_added}\n"
-            f"- Pills placed: {pills_added} (invisible links kept where no free space)\n"
+            f"- Links added: {links_added} total ({code_links} over code cells, {pill_links} over visible Enquire now buttons)\n"
+            f"- Enquire now buttons placed: {pill_links} (code links kept where no free space)\n"
             f"- Pages with no free pill space: {len(pages_without_space)}\n"
             f"- Rows skipped (no name): {stats.get('no_name', 0)}\n"
             f"- Rows over the 250-link cap: {stats.get('over_cap', 0)}\n"
             f"- Pages skipped by config: {stats.get('skipped_pages', 0)}\n"
             f"{warning}\n"
             "No catalogue content was re-typed, recoloured, cropped, redacted, recompressed or removed. "
-            "The only additions are URI link annotations over product codes and small crimson Enquire pills "
-            "where free space existed. The PDF was saved incrementally so original objects stay untouched.\n"
+            "The only additions are URI link annotations over product codes and larger crimson 'Enquire now' "
+            "buttons (gold edge, white bold base-14 text, ~76×20 pt) with their own tappable links where free "
+            "space existed. The PDF was saved incrementally so original objects stay untouched.\n"
         )
         safe_write_text(report_dir / "build.md", build_note)
 
         print(f"  products: {len(products)} on {pages_with_products} pages")
-        print(f"  links: {links_added}; pills: {pills_added}; no-name skipped: {stats.get('no_name', 0)}")
+        print(f"  links: {links_added} (code {code_links}, buttons {pill_links}); no-name skipped: {stats.get('no_name', 0)}")
         print(f"  output: {out_pdf.as_posix()} ({format_bytes(output_size)})")
         if output_size > WARN_SIZE:
             print("  WARN: above 90 MB; use --split <pages> for Drive previews")
