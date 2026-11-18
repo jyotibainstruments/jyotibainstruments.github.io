@@ -103,7 +103,7 @@ No product codes, prices or ranges were supplied. Never invent them.
 
 ## 6. Brands
 
-Brochure "Our Brands" logo panel (JIE "deals with leading brands known for accuracy, reliability and the measuring and testing segment"; also "Other Quality Brands"): Mahr, Markvel, Mitutoyo, Baker, Mass, Insize, Kains, Crystal, Luthra (last one visually legible only).
+Brochure "Our Brands" logo panel (JIE "deals with leading brands known for accuracy, reliability and the measuring and testing segment"; also "Other Quality Brands"): Mahr, Marvel, Mitutoyo, Baker, Mass, Insize, Kains, Crystal, Luthra (last one visually legible only).
 Letter supply list adds: Britool, WIKA, Micro, SHRIJI, Reliable, Shimaden-as-printed (see 4.6).
 
 **Seed for `companies.json` (candidates only, `published: false`, owner picks the final five):** Mahr, Mitutoyo, Insize, Baker, WIKA. Slugs: `mahr`, `mitutoyo`, `insize`, `baker`, `wika`. Dealer status is **UNCONFIRMED**, so wording on company pages must say "JIE supplies {Company} instruments" only after the owner confirms; until then use the neutral copy below.
@@ -159,7 +159,7 @@ See `docs/CERTIFICATES_EXTRACTED.md` for exact printed wording, constraints, and
 
 ## 10. Display permissions (owner-approved 2026-11-07)
 
-- **Brands.** Section 6 brand names may be shown on the site as a plain list headed "Brands we deal with" (names only: Mahr, Markvel, Mitutoyo, Baker, Mass, Insize, Kains, Crystal, Luthra, plus Britool, WIKA, Micro, SHRIJI, Reliable). Never write "authorised", "official" or "distributor".
+- **Brands.** Section 6 brand names may be shown on the site as a plain list headed "Brands we deal with" (names only: Mahr, Marvel, Mitutoyo, Baker, Mass, Insize, Kains, Crystal, Luthra, plus Britool, WIKA, Micro, SHRIJI, Reliable). Never write "authorised", "official" or "distributor".
 - **Featured instruments.** The four brochure products in section 5 may appear as cards with their stated features. No codes, prices or ranges.
 - **Placeholders.** A `Placeholder` never renders caption text such as "to be supplied" on a production build. If an image is missing, redesign the layout so the slot is not needed.
 
@@ -171,5 +171,5 @@ See `docs/CERTIFICATES_EXTRACTED.md` for exact printed wording, constraints, and
   - `granted`: a Drive-embedded copy is allowed only when the manufacturer has permitted it in writing and a Drive file ID is present. A build fails if a copy is embedded without `granted`, or if `published: true` without both `granted` and a file ID.
 - **Annotated copies.** The WhatsApp number is baked into each generated PDF. If the number changes, every annotated copy must be rebuilt and re-uploaded.
 - **Extracted product lists are local only.** Codes and names derived from a manufacturer's catalogue are not published on the site, are not used to generate HTML product pages, and are never used to invent prices, ranges or specs.
-- **Wording.** "Authorised"/"official"/"distributor" stays limited to the confirmed Mahr (Belgaum and Hubli) and Insize (India) certificates. Mitutoyo, Markvel and all other brand names are names only; the "Marvel" record is unpublished pending the identity check in `OPEN_QUESTIONS.md` item 21.
+- **Wording.** "Authorised"/"official"/"distributor" stays limited to the confirmed Mahr (Belgaum and Hubli) and Insize (India) certificates. Mitutoyo, Marvel and all other brand names are names only; the owner confirmed on 2026-11-18 that "Markvel" in the source brochure was a typo for "Marvel".
 

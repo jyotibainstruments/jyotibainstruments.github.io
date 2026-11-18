@@ -527,7 +527,122 @@ def extract_mitutoyo(doc: fitz.Document, config: dict, number: str) -> tuple[lis
     return products, stats
 
 
+_MARVEL_STANDARDS = re.compile(
+    r"\b(ASTM|ISO|UNI|EN|USEPA|AISI|RS232|RS422|USB|IP65|CFR|MCERTS|TUV)\b",
+    re.IGNORECASE,
+)
+_MARVEL_PROSE = re.compile(
+    r"\b(is|are|was|were|used|uses|with|this|it|its|can|be|has|have|available|provides|"
+    r"allows|designed|from|which|that|display|readings|includes|both)\b",
+    re.IGNORECASE,
+)
+_MARVEL_CODE_START = re.compile(r"^(with|for|and|the)\b", re.IGNORECASE)
+
+
+def _marvel_name_ok(text: str) -> bool:
+    text = text.strip()
+    if len(_alpha_words(text)) < 2 or len(text) > 80:
+        return False
+    if text.endswith(".") or re.search(r"\d", text):
+        return False
+    if _MARVEL_PROSE.search(text) or _MARVEL_STANDARDS.search(text):
+        return False
+    return True
+
+
+def extract_heading_codes(doc: fitz.Document, config: dict, number: str) -> tuple[list[Product], dict]:
+    """Marvel: model numbers are inline headings in two columns, not table cells."""
+    products: list[Product] = []
+    stats = {"no_name": 0, "over_cap": 0, "candidates": 0, "skipped_pages": 0}
+    code_re = re.compile(config["codeRegex"])
+    code_zones = [tuple(pair) for pair in config["codeXZones"]]
+    name_zones = [tuple(pair) for pair in config["nameXZones"]]
+    standards = _MARVEL_STANDARDS
+
+    for page_index in range(doc.page_count):
+        page_number = page_index + 1
+        if page_number_skipped(page_number, config):
+            stats["skipped_pages"] += 1
+            continue
+        page = doc.load_page(page_index)
+        lines = group_lines(page.get_text("words"), tolerance=1.5)
+
+        names: dict[int, list[tuple[float, str]]] = {index: [] for index in range(len(code_zones))}
+        for line in lines:
+            for index, (_, name_x1) in enumerate(name_zones):
+                name_x0 = name_zones[index][0]
+                words = [
+                    word
+                    for word in line.words
+                    if name_x0 <= word[0] < name_x1 and re.search(r"[A-Za-z]{2,}", word[4])
+                ]
+                text = clean_name(" ".join(word[4] for word in words))
+                if _marvel_name_ok(text):
+                    names[index].append((line.y, text))
+
+        kept: list[tuple[str, tuple, Line, str, str]] = []
+        seen_codes: set[str] = set()
+        for line in lines:
+            for index, (x0, x1) in enumerate(code_zones):
+                zone_words = [word for word in line.words if x0 <= word[0] < x1]
+                if not zone_words:
+                    continue
+                zone_words.sort(key=lambda word: word[0])
+                code = ""
+                for word in zone_words:
+                    token = word[4]
+                    if code and (token.startswith("-") or token.startswith("/")):
+                        code += token
+                    else:
+                        code = f"{code} {token}".strip()
+                code = code.strip(" .,;:")
+                if not code or not code_re.fullmatch(code):
+                    continue
+                if not re.search(r"\d", code) or standards.search(code) or _MARVEL_CODE_START.search(code):
+                    continue
+                if re.fullmatch(r"\d{1,2}", code):
+                    continue
+                if code in seen_codes:
+                    continue
+                preceding = [item for item in names[index] if item[0] <= line.y + 2]
+                if not preceding:
+                    stats["no_name"] += 1
+                    continue
+                name = preceding[-1][1]
+                confidence = "high" if abs(preceding[-1][0] - line.y) <= 4 else "medium"
+                bbox = (
+                    min(word[0] for word in zone_words),
+                    min(word[1] for word in zone_words),
+                    max(word[2] for word in zone_words),
+                    max(word[3] for word in zone_words),
+                )
+                seen_codes.add(code)
+                kept.append((code, bbox, line, name, confidence))
+
+        stats["candidates"] += len(kept)
+        if len(kept) > int(config.get("maxLinksPerPage", 250)):
+            stats["over_cap"] += len(kept) - int(config.get("maxLinksPerPage", 250))
+            kept = kept[: int(config.get("maxLinksPerPage", 250))]
+
+        for code, bbox, _, name, confidence in kept:
+            products.append(
+                Product(
+                    brand=config["name"],
+                    code=code,
+                    name=name,
+                    page=page_number,
+                    bbox=bbox,
+                    confidence=confidence,
+                    wa_message=make_message(config["name"], code, name, page_number),
+                )
+            )
+
+    return products, stats
+
+
 def extract(doc: fitz.Document, config: dict, number: str) -> tuple[list[Product], dict]:
     if config.get("mode") == "table":
         return extract_mitutoyo(doc, config, number)
+    if config.get("mode") == "heading":
+        return extract_heading_codes(doc, config, number)
     return extract_insize(doc, config, number)

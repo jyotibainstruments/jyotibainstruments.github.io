@@ -95,10 +95,10 @@
     "confirmed": false,
     "catalogue": {
       "permission": "pending",
-      "embed": "external",
+      "embed": "drive",
       "driveId": null,
-      "officialUrl": null,
-      "enquirePdfBuilt": false
+      "officialUrl": "https://www.marvelco.in/docs/Marvel%20Products%20Catalog.pdf",
+      "enquirePdfBuilt": true
     }
   }
 ]

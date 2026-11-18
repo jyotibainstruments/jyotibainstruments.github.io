@@ -49,4 +49,4 @@ An omitted brand argument processes every mapped catalogue. Brand configs live i
 - `108B.pdf` → Insize (cover page text and INSIZE copyright); included in every build.
 - `D-BOOK_2024E.pdf` → Mitutoyo (Mitutoyo accreditation lists and legal notice).
 - `Mahr-Metrology-EN-US.pdf` → Mahr (676-page PDF product catalog; `Order no.` tables). Page 2 is image-only and skipped.
-- `Marvel Products Catalog.pdf` → skipped: it is the Marvel Engineering Company brochure, not "Markvel". See `docs/OPEN_QUESTIONS.md`.
+- `Marvel Products Catalog.pdf` → Marvel (owner confirmed 2026-11-18 that "Markvel" was a typo). Inline heading extraction via `brands/marvel.json`.

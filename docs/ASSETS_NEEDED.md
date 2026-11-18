@@ -46,7 +46,7 @@ Originals belong in `inbox/Catalogues/` (git-ignored). Generated, WhatsApp-annot
 
 - [x] Insize source: `inbox/Catalogues/108B.pdf` (identified from page text).
 - [x] Mitutoyo source: `inbox/Catalogues/D-BOOK_2024E.pdf` (identified from page text).
-- [x] Marvel source: `inbox/Catalogues/Marvel Products Catalog.pdf` — identity unclear (Marvel Engineering Company, not "Markvel"), so it was not annotated.
+- [x] Marvel source: `inbox/Catalogues/Marvel Products Catalog.pdf` — identity confirmed by the owner 2026-11-18; 13-page annotated copy built and ready for Drive upload.
 - [x] Mahr source: `inbox/Catalogues/Mahr-Metrology-EN-US.pdf` (676-page PDF product catalog; the online flipbook is not scraped).
 - [ ] Manufacturer's written permission to host an annotated copy for each brand to be published.
 - [ ] Google Drive file ID and "Anyone with the link: Viewer" sharing for each approved copy.

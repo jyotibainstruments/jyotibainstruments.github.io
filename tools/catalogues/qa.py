@@ -210,16 +210,24 @@ def qa_brand(mapping, config: dict, number: str) -> tuple[bool, Path]:
                 continue
             if quote(message, safe="") != parsed.query.removeprefix("text="):
                 link_errors.append(f"page {page_no}: message is not safely percent-encoded")
-            match = MESSAGE_RE.fullmatch(message)
-            if not match:
+            # Codes may contain spaces (Marvel: "4500 MK III"), so parse using
+            # the known brand rather than a single-token regex.
+            prefix = f"Hello JIE, I am interested in {config['name']} "
+            if not message.startswith(prefix) or " (" not in message:
                 link_errors.append(f"page {page_no}: unexpected message text")
                 continue
-            code = match.group("code")
+            code, remainder = message[len(prefix) :].split(" (", 1)
+            if "), page " not in remainder:
+                link_errors.append(f"page {page_no}: unexpected message text")
+                continue
+            _, tail = remainder.split("), page ", 1)
+            page_text = tail.split(" ", 1)[0]
+            expected_suffix = f" of the {config['name']} catalogue. Please share price and availability."
+            if not tail.endswith(expected_suffix):
+                link_errors.append(f"page {page_no}: message has wrong brand or ending")
             linked_products.add((page_no, code))
-            if int(match.group("page")) != page_no:
-                link_errors.append(f"page {page_no}: message says page {match.group('page')}")
-            if match.group("brand") != config["name"] or match.group("brand2") != config["name"]:
-                link_errors.append(f"page {page_no}: message has wrong brand")
+            if not page_text.isdigit() or int(page_text) != page_no:
+                link_errors.append(f"page {page_no}: message says page {page_text}")
             expected = [p for p in products_by_page.get(page_no, []) if p["code"] == code]
             if not expected:
                 link_errors.append(f"page {page_no}: link code {code} is not a recorded product")
@@ -303,7 +311,12 @@ def qa_brand(mapping, config: dict, number: str) -> tuple[bool, Path]:
         words = page.get_text("words")
         code_words = [item for item in words if item[4].strip(".,;:()[]") == code]
         in_context = False
-        if code_words:
+        if config.get("mode") == "heading":
+            zones = [tuple(pair) for pair in config.get("codeXZones", [])]
+            in_context = bool(name) and any(
+                z0 <= float(product["bbox"][0]) < z1 for z0, z1 in zones
+            )
+        elif code_words:
             code_word = code_words[0]
             near_code_label = any(
                 re.search(r"\bcode\b", item[4], re.IGNORECASE)
