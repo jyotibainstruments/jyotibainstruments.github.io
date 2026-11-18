@@ -171,5 +171,5 @@ See `docs/CERTIFICATES_EXTRACTED.md` for exact printed wording, constraints, and
   - `granted`: a Drive-embedded copy is allowed only when the manufacturer has permitted it in writing and a Drive file ID is present. A build fails if a copy is embedded without `granted`, or if `published: true` without both `granted` and a file ID.
 - **Annotated copies.** The WhatsApp number is baked into each generated PDF. If the number changes, every annotated copy must be rebuilt and re-uploaded.
 - **Extracted product lists are local only.** Codes and names derived from a manufacturer's catalogue are not published on the site, are not used to generate HTML product pages, and are never used to invent prices, ranges or specs.
-- **Wording.** "Authorised"/"official"/"distributor" stays limited to the confirmed Mahr (Belgaum and Hubli) and Insize (India) certificates. Mitutoyo, Marvel and all other brand names are names only.
+- **Wording.** "Authorised"/"official"/"distributor" stays limited to the confirmed Mahr (Belgaum and Hubli) and Insize (India) certificates. Mitutoyo, Markvel and all other brand names are names only; the "Marvel" record is unpublished pending the identity check in `OPEN_QUESTIONS.md` item 21.
 
