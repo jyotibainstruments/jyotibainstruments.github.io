@@ -1,16 +1,31 @@
 {
   "slug": "marvel",
   "name": "Marvel",
-  "mode": "heading",
+  "mode": "cards",
   "sourceHint": "Marvel Products Catalog.pdf",
   "skipPages": [[1, 2], [13, 13]],
-  "codeRegex": "[A-Za-z0-9][A-Za-z0-9\\-/,+ ]{1,30}",
-  "codeXZones": [[180, 300], [470, 595]],
-  "nameXZones": [[20, 180], [300, 470]],
+  "codeRegex": "[A-Za-z0-9][A-Za-z0-9\\-/,+×®:. ]{1,42}",
   "linkMode": "card",
-  "cardXZones": [[20, 298], [302, 592]],
-  "cardBottomY": 795,
+  "cardPadding": 1.2,
+  "fullPageCards": [10],
+  "ignoreCodeCards": [
+    {
+      "page": 7,
+      "code": "PSM1735",
+      "reason": "PSM1735 is a frequency response analyser, not the FTIR spectrometer on this card"
+    },
+    {
+      "page": 9,
+      "code": "E201/E202",
+      "reason": "repeats page 8's controller model on the Igloo chiller card"
+    },
+    {
+      "page": 9,
+      "code": "SIT 105/110/120 Series",
+      "reason": "repeats page 8's torque-sensor series on the water-cooled chiller card"
+    }
+  ],
   "excludeTokens": ["ASTM", "ISO", "UNI", "EN", "USEPA", "AISI", "RS232", "RS422", "USB", "IP65", "CFR", "MCERTS", "TUV"],
   "maxLinksPerPage": 250,
-  "notes": "Owner confirmed 2026-11-18 that Marvel (not Markvel) is the intended brand. Model numbers are inline headings in two columns: the code sits in the right part of each column (x 180-300 or 470-595) on the same or next line as the descriptive product title in the left part. No table header exists."
+  "notes": "Owner confirmed 2026-11-18 that Marvel (not Markvel) is the intended brand. Each product is a drawn card with a title cell and a model cell in its header. Card rectangles come from the page drawings, so every link covers exactly the card whose title, code and image it belongs to. Cards with no printed model number still get a link that names the card title; no code is invented. Three printed model cells that contradict their card (FTIR/PSM1735 and two page-9 repeats from page 8) are withheld and the card title is used instead."
 }

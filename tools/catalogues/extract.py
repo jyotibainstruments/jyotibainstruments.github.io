@@ -529,41 +529,159 @@ def extract_mitutoyo(doc: fitz.Document, config: dict, number: str) -> tuple[lis
     return products, stats
 
 
-_MARVEL_STANDARDS = re.compile(
-    r"\b(ASTM|ISO|UNI|EN|USEPA|AISI|RS232|RS422|USB|IP65|CFR|MCERTS|TUV)\b",
-    re.IGNORECASE,
-)
-_MARVEL_PROSE = re.compile(
-    r"\b(is|are|was|were|used|uses|with|this|it|its|can|be|has|have|available|provides|"
-    r"allows|designed|from|which|that|display|readings|includes|both)\b",
-    re.IGNORECASE,
-)
-_MARVEL_CODE_START = re.compile(r"^(with|for|and|the)\b", re.IGNORECASE)
-_MARVEL_CODE_PROSE = re.compile(
-    r"\b(audio|field|sensors|using|up|from|with|and|the|range|analysers|monitoring)\b",
-    re.IGNORECASE,
-)
+_CARD_CODE_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9\-,./+×®: ]{0,42}")
 
 
-def _marvel_name_ok(text: str) -> bool:
-    text = text.strip()
-    if len(_alpha_words(text)) < 2 or len(text) > 80:
-        return False
-    if text.endswith(".") or re.search(r"\d", text):
-        return False
-    if _MARVEL_PROSE.search(text) or _MARVEL_STANDARDS.search(text):
-        return False
-    return True
+def _clean_header_code(text: str) -> str:
+    text = re.sub(r"\s+", " ", text or "").strip(" .,;:")
+    text = re.sub(r"\s*-\s*", "-", text)
+    text = re.sub(r"\s*/\s*", "/", text)
+    text = re.sub(r"\s*×\s*", "×", text)
+    if not text or len(text.split()) > 6:
+        return ""
+    if len(text) > 44 or not _CARD_CODE_RE.fullmatch(text):
+        return ""
+    return text
 
 
-def extract_heading_codes(doc: fitz.Document, config: dict, number: str) -> tuple[list[Product], dict]:
-    """Marvel: model numbers are inline headings in two columns, not table cells."""
+def _withheld_code_reason(page_number: int, code: str, config: dict) -> str:
+    for item in config.get("ignoreCodeCards", []):
+        if int(item.get("page", 0)) == page_number and item.get("code") == code:
+            return str(item.get("reason", "model number does not match the card"))
+    return ""
+
+
+def _white_cell_text(page: fitz.Page, cell: fitz.Rect) -> tuple[str, fitz.Rect | None]:
+    """Read white header text whose centre lies inside one header cell."""
+    spans: list[tuple[float, float, fitz.Rect, str]] = []
+    try:
+        blocks = page.get_text("dict")["blocks"]
+    except Exception:
+        return "", None
+    for block in blocks:
+        if block.get("type") != 0:
+            continue
+        for line in block.get("lines", []):
+            for span in line.get("spans", []):
+                text = (span.get("text") or "").strip()
+                if not text or span.get("color") != 0xFFFFFF:
+                    continue
+                rect = fitz.Rect(span["bbox"])
+                centre = fitz.Point((rect.x0 + rect.x1) / 2, (rect.y0 + rect.y1) / 2)
+                if cell.contains(centre):
+                    spans.append((rect.y0, rect.x0, rect, text))
+    if not spans:
+        return "", None
+    spans.sort(key=lambda item: (round(item[0], 1), item[1]))
+    bbox = fitz.Rect(spans[0][2])
+    for _, _, rect, _ in spans[1:]:
+        bbox |= rect
+    return " ".join(item[3] for item in spans), bbox
+
+
+def _page_cards(page: fitz.Page) -> list[tuple[fitz.Rect, fitz.Rect, fitz.Rect]]:
+    """Return (whole card, title cell, code cell) from the brochure's own grid.
+
+    Marvel cards are drawn as two filled header cells (title and model) above a
+    description box and an image box. The drawing rectangles are the authoritative
+    card boundaries; text positions are only used to read the two header cells.
+    """
+    try:
+        drawings = page.get_drawings()
+    except Exception:
+        return []
+
+    headers: list[fitz.Rect] = []
+    bodies: list[fitz.Rect] = []
+    for drawing in drawings:
+        rect = fitz.Rect(drawing["rect"])
+        if rect.is_empty:
+            continue
+        if (
+            drawing.get("fill") is not None
+            and 9 <= rect.height <= 20
+            and 50 < rect.width < 290
+            and rect.y0 > 60
+        ):
+            headers.append(rect)
+        if (
+            drawing.get("type") == "s"
+            and 100 < rect.width < 200
+            and rect.height >= 50
+            and rect.y0 > 60
+        ):
+            bodies.append(rect)
+
+    by_row: dict[float, list[fitz.Rect]] = {}
+    for rect in headers:
+        by_row.setdefault(round(rect.y0, 1), []).append(rect)
+
+    cards: list[tuple[fitz.Rect, fitz.Rect, fitz.Rect]] = []
+    for row_y in sorted(by_row):
+        cells = sorted(by_row[row_y], key=lambda rect: rect.x0)
+        index = 0
+        while index + 1 < len(cells):
+            left, right = cells[index], cells[index + 1]
+            if abs(left.x1 - right.x0) > 1.5 or right.x0 - left.x0 < 150:
+                index += 1
+                continue
+            below = [
+                body
+                for body in bodies
+                if abs(body.y0 - left.y1) < 2
+                and body.x0 >= left.x0 - 2
+                and body.x1 <= right.x1 + 2
+                and body.height >= 50
+            ]
+            if not below:
+                index += 2
+                continue
+            card = fitz.Rect(left.x0, left.y0, right.x1, max(body.y1 for body in below))
+            cards.append((card, left, right))
+            index += 2
+    return cards
+
+
+def _full_page_card(page: fitz.Page) -> list[tuple[fitz.Rect, fitz.Rect, fitz.Rect]]:
+    """One-product pages: the header band is drawn above the y=60 grid start."""
+    try:
+        drawings = page.get_drawings()
+    except Exception:
+        return []
+    cells = []
+    for drawing in drawings:
+        rect = fitz.Rect(drawing["rect"])
+        if (
+            drawing.get("fill") is not None
+            and 9 <= rect.height <= 20
+            and rect.width > 100
+            and rect.y0 < 60
+        ):
+            cells.append(rect)
+    cells.sort(key=lambda rect: rect.x0)
+    for left, right in zip(cells, cells[1:]):
+        if abs(left.x1 - right.x0) > 1.5:
+            continue
+        bottom = page.rect.height - 30
+        card = fitz.Rect(left.x0, left.y0, right.x1, bottom)
+        return [(card, left, right)]
+    return []
+
+
+def extract_card_products(doc: fitz.Document, config: dict, number: str) -> tuple[list[Product], dict]:
+    """Marvel: every drawn card becomes one product, with its own card-sized link."""
     products: list[Product] = []
-    stats = {"no_name": 0, "over_cap": 0, "candidates": 0, "skipped_pages": 0}
-    code_re = re.compile(config["codeRegex"])
-    code_zones = [tuple(pair) for pair in config["codeXZones"]]
-    name_zones = [tuple(pair) for pair in config["nameXZones"]]
-    standards = _MARVEL_STANDARDS
+    stats = {
+        "no_name": 0,
+        "no_code": 0,
+        "withheld_codes": 0,
+        "over_cap": 0,
+        "candidates": 0,
+        "skipped_pages": 0,
+        "cards": 0,
+    }
+    withheld: list[str] = []
+    expand = float(config.get("cardPadding", 1.2))
 
     for page_index in range(doc.page_count):
         page_number = page_index + 1
@@ -571,109 +689,77 @@ def extract_heading_codes(doc: fitz.Document, config: dict, number: str) -> tupl
             stats["skipped_pages"] += 1
             continue
         page = doc.load_page(page_index)
-        lines = group_lines(page.get_text("words"), tolerance=1.5)
+        cards = _page_cards(page)
+        if not cards and page_number in config.get("fullPageCards", []):
+            cards = _full_page_card(page)
+        stats["cards"] += len(cards)
 
-        names: dict[int, list[tuple[float, str]]] = {index: [] for index in range(len(code_zones))}
-        for line in lines:
-            for index, (_, name_x1) in enumerate(name_zones):
-                name_x0 = name_zones[index][0]
-                words = [
-                    word
-                    for word in line.words
-                    if name_x0 <= word[0] < name_x1 and re.search(r"[A-Za-z]{2,}", word[4])
-                ]
-                text = clean_name(" ".join(word[4] for word in words))
-                if _marvel_name_ok(text):
-                    names[index].append((line.y, text))
-
-        kept: list[tuple[str, tuple, Line, str, str, int]] = []
-        seen_codes: set[str] = set()
-        for line in lines:
-            for index, (x0, x1) in enumerate(code_zones):
-                zone_words = [word for word in line.words if x0 <= word[0] < x1]
-                if not zone_words:
-                    continue
-                zone_words.sort(key=lambda word: word[0])
+        kept: list[tuple[str, str, fitz.Rect, fitz.Rect, str]] = []
+        for card, title_cell, code_cell in cards:
+            title, title_bbox = _white_cell_text(page, title_cell)
+            code_text, code_bbox = _white_cell_text(page, code_cell)
+            name = clean_name(title)
+            if not name or title_bbox is None:
+                stats["no_name"] += 1
+                continue
+            code = _clean_header_code(code_text)
+            withheld_reason = _withheld_code_reason(page_number, code, config) if code else ""
+            if withheld_reason:
+                stats["withheld_codes"] += 1
+                withheld.append(f"page {page_number}: {code} — {withheld_reason}")
                 code = ""
-                for word in zone_words:
-                    token = word[4]
-                    if code and (token.startswith("-") or token.startswith("/")):
-                        code += token
-                    else:
-                        code = f"{code} {token}".strip()
-                code = code.strip(" .,;:")
-                if not code or not code_re.fullmatch(code):
-                    continue
-                if (
-                    not re.search(r"\d", code)
-                    or standards.search(code)
-                    or _MARVEL_CODE_START.search(code)
-                    or _MARVEL_CODE_PROSE.search(code)
-                ):
-                    continue
-                if re.fullmatch(r"\d{1,2}", code):
-                    continue
-                if code in seen_codes:
-                    continue
-                preceding = [item for item in names[index] if item[0] <= line.y + 2]
-                if not preceding:
-                    stats["no_name"] += 1
-                    continue
-                name = preceding[-1][1]
-                confidence = "high" if abs(preceding[-1][0] - line.y) <= 4 else "medium"
-                bbox = (
-                    min(word[0] for word in zone_words),
-                    min(word[1] for word in zone_words),
-                    max(word[2] for word in zone_words),
-                    max(word[3] for word in zone_words),
-                )
-                seen_codes.add(code)
-                kept.append((code, bbox, line, name, confidence, index))
+            if not code:
+                stats["no_code"] += 1
+            anchor = code_bbox if code and code_bbox is not None else title_bbox
+            kept.append((code, name, card, anchor, withheld_reason))
 
         stats["candidates"] += len(kept)
         if len(kept) > int(config.get("maxLinksPerPage", 250)):
             stats["over_cap"] += len(kept) - int(config.get("maxLinksPerPage", 250))
             kept = kept[: int(config.get("maxLinksPerPage", 250))]
 
-        cards: dict[int, tuple[float, float, float, float]] = {}
-        if config.get("linkMode") == "card":
-            card_xzones = [tuple(pair) for pair in config.get("cardXZones", [])]
-            bottom = float(config.get("cardBottomY", 795))
-            for zone_index in sorted({item[5] for item in kept}):
-                starts = sorted({round(item[2].y, 1) for item in kept if item[5] == zone_index})
-                for position, start in enumerate(starts):
-                    y0 = max(8.0, start - 6)
-                    next_start = starts[position + 1] if position + 1 < len(starts) else bottom
-                    y1 = min(bottom, max(y0 + 16, next_start - 6))
-                    x0, x1 = card_xzones[zone_index] if zone_index < len(card_xzones) else (20.0, page.rect.width - 4)
-                    cards[zone_index] = (x0, y0, x1, y1)
-                    # Store per-start rectangles so products sharing a heading
-                    # band use the same card.
-                    cards[(zone_index, start)] = (x0, y0, x1, y1)
-
-        for code, bbox, line, name, confidence, zone_index in kept:
-            card = None
-            if config.get("linkMode") == "card":
-                card = cards.get((zone_index, round(line.y, 1))) or cards.get(zone_index)
+        for code, name, card, anchor, withheld_reason in kept:
+            card_rect = fitz.Rect(
+                card.x0 - expand,
+                card.y0 - expand,
+                card.x1 + expand,
+                card.y1 + expand,
+            )
+            wa_message = (
+                make_message(config["name"], code, name, page_number)
+                if code
+                else
+                f"Hello JIE, I am interested in {name} from the {config['name']} catalogue, "
+                f"page {page_number}. Please share price and availability."
+            )
+            note = ""
+            if not code:
+                note = (
+                    f"printed model number withheld: {withheld_reason}"
+                    if withheld_reason
+                    else "no printed model number; link uses the card title"
+                )
             products.append(
                 Product(
                     brand=config["name"],
                     code=code,
                     name=name,
                     page=page_number,
-                    bbox=bbox,
-                    confidence=confidence,
-                    wa_message=make_message(config["name"], code, name, page_number),
-                    card=card,
+                    bbox=(anchor.x0, anchor.y0, anchor.x1, anchor.y1),
+                    confidence="high" if code else "medium",
+                    wa_message=wa_message,
+                    card=(card_rect.x0, card_rect.y0, card_rect.x1, card_rect.y1),
+                    note=note,
                 )
             )
 
+    stats["withheld"] = withheld
     return products, stats
 
 
 def extract(doc: fitz.Document, config: dict, number: str) -> tuple[list[Product], dict]:
     if config.get("mode") == "table":
         return extract_mitutoyo(doc, config, number)
-    if config.get("mode") == "heading":
-        return extract_heading_codes(doc, config, number)
+    if config.get("mode") == "cards":
+        return extract_card_products(doc, config, number)
     return extract_insize(doc, config, number)

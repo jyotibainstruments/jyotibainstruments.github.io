@@ -12,7 +12,7 @@ These scripts profile the manufacturer PDFs in `inbox/Catalogues/`, build WhatsA
 - The only PDF changes are URI link annotations over product codes and small crimson "Enquire" pills where there is free space. No re-typing, recolouring, cropping, redaction, recompression or removal of branding.
 - No invented data. Names and codes come only from page text. No prices.
 - Visible **Enquire now** buttons are ~76×20 pt crimson with a gold edge and bold white base-14 text. Each button is its own link annotation; the underlying code cell keeps its link too. Buttons are placed only where they do not overlap catalogue content, other buttons or link rectangles.
-- For catalogues with a `linkMode: "card"` config (Marvel), the button is a **transparent link over the whole product card** instead: title, code, description and image are all tappable, so every product gets a button even where there is no free space for a visible pill. The code-level link is replaced, not duplicated, to keep link rectangles non-overlapping.
+- For catalogues with a `linkMode: "card"` config (Marvel), the button is a **transparent link over the whole product card** instead: title, code, description and image are all tappable, so every product gets a button even where there is no free space for a visible pill. Card rectangles are read from the brochure's drawn header/description/image boxes, not estimated from heading gaps. Cards without a printed model number use the card title; three Marvel model cells that contradict their card are withheld (see `brands/marvel.json`). The code-level link is replaced, not duplicated, to keep link rectangles non-overlapping.
 
 ## Setup (Windows)
 
@@ -50,4 +50,4 @@ An omitted brand argument processes every mapped catalogue. Brand configs live i
 - `108B.pdf` → Insize (cover page text and INSIZE copyright); included in every build.
 - `D-BOOK_2024E.pdf` → Mitutoyo (Mitutoyo accreditation lists and legal notice).
 - `Mahr-Metrology-EN-US.pdf` → Mahr (676-page PDF product catalog; `Order no.` tables). Page 2 is image-only and skipped.
-- `Marvel Products Catalog.pdf` → Marvel (owner confirmed 2026-11-18 that "Markvel" was a typo). Inline heading extraction via `brands/marvel.json`.
+- `Marvel Products Catalog.pdf` → Marvel (owner confirmed 2026-11-18 that "Markvel" was a typo). Card-grid extraction via `brands/marvel.json`; 105 cards (82 with a model number, 23 title-only, 3 mismatched model cells withheld).

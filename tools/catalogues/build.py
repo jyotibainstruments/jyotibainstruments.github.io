@@ -308,19 +308,27 @@ def main(argv: list[str] | None = None) -> int:
             f"- Source: `{mapping.pdf_path.as_posix()}` ({format_bytes(source_size)}, {page_count} pages)\n"
             f"- Output: `{out_pdf.as_posix()}` ({format_bytes(output_size)}, {page_count} pages)\n"
             f"- Products found: {len(products)} on {pages_with_products} pages\n"
+            f"- Products with a printed model number: {sum(1 for product in products if product.code)}\n"
+            f"- Products linked by card title only: {sum(1 for product in products if not product.code)}\n"
+            f"- Model cells withheld as mismatched: {stats.get('withheld_codes', 0)}\n"
             f"- Links added: {links_added} total ({code_links} over "
             + ("transparent product cards" if card_mode else "code cells")
             + f", {pill_links} over visible Enquire now buttons)\n"
-            f"- Enquire now buttons placed: {pill_links}" + (
-                " (transparent full-card links: every product card is the tap target)\n"
+            + (
+                "- Visible Enquire now buttons: 0 (each product card is one transparent tap target)\n"
                 if card_mode
-                else " (code links kept where no free space)\n"
-            ) +
-            f"- Pages with no free pill space: {len(pages_without_space)}\n"
+                else f"- Enquire now buttons placed: {pill_links} (code links kept where no free space)\n"
+            )
+            + f"- Pages with no free pill space: {len(pages_without_space)}\n"
             f"- Rows skipped (no name): {stats.get('no_name', 0)}\n"
             f"- Rows over the 250-link cap: {stats.get('over_cap', 0)}\n"
             f"- Pages skipped by config: {stats.get('skipped_pages', 0)}\n"
-            f"{warning}\n"
+            + (
+                "".join(f"- Withheld: {item}\n" for item in stats.get("withheld", []))
+                if stats.get("withheld")
+                else ""
+            )
+            + f"{warning}\n"
             "No catalogue content was re-typed, recoloured, cropped, redacted, recompressed or removed. "
             + (
                 "The only additions are transparent URI link annotations covering each complete product card "

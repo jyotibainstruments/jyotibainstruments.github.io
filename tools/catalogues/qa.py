@@ -52,6 +52,12 @@ def normalized_text(text: str) -> str:
     return re.sub(r"\s+", " ", ENQUIRE_RE.sub("", text or "")).strip()
 
 
+def normalized_code_text(text: str) -> str:
+    """Collapse whitespace and the spacing the brochure adds around - and /."""
+    text = normalized_text(text)
+    return re.sub(r"\s*([-/])\s*", r"\1", text)
+
+
 def page_content_boxes(page: fitz.Page) -> list[fitz.Rect]:
     boxes = [fitz.Rect(word[0], word[1], word[2], word[3]) for word in page.get_text("words")]
     try:
@@ -74,6 +80,15 @@ def page_content_boxes(page: fitz.Page) -> list[fitz.Rect]:
 
 def rect_key(rect: fitz.Rect) -> tuple[float, ...]:
     return tuple(round(value, 1) for value in (rect.x0, rect.y0, rect.x1, rect.y1))
+
+
+def rect_close(a: fitz.Rect, b: fitz.Rect, tolerance: float = 0.6) -> bool:
+    return (
+        abs(a.x0 - b.x0) <= tolerance
+        and abs(a.y0 - b.y0) <= tolerance
+        and abs(a.x1 - b.x1) <= tolerance
+        and abs(a.y1 - b.y1) <= tolerance
+    )
 
 
 def check_pdfjs(out_pdf: Path, sample_page: int) -> tuple[str, str]:
@@ -210,27 +225,57 @@ def qa_brand(mapping, config: dict, number: str) -> tuple[bool, Path]:
                 continue
             if quote(message, safe="") != parsed.query.removeprefix("text="):
                 link_errors.append(f"page {page_no}: message is not safely percent-encoded")
-            # Codes may contain spaces (Marvel: "4500 MK III"), so parse using
-            # the known brand rather than a single-token regex.
-            prefix = f"Hello JIE, I am interested in {config['name']} "
-            if not message.startswith(prefix) or " (" not in message:
+            # Codes may contain spaces (Marvel: "4500 MK III") and cards without
+            # a printed model number use the card title instead.
+            prefix = "Hello JIE, I am interested in "
+            if not message.startswith(prefix):
                 link_errors.append(f"page {page_no}: unexpected message text")
                 continue
-            code, remainder = message[len(prefix) :].split(" (", 1)
-            if "), page " not in remainder:
-                link_errors.append(f"page {page_no}: unexpected message text")
-                continue
-            _, tail = remainder.split("), page ", 1)
-            page_text = tail.split(" ", 1)[0]
-            expected_suffix = f" of the {config['name']} catalogue. Please share price and availability."
-            if not tail.endswith(expected_suffix):
-                link_errors.append(f"page {page_no}: message has wrong brand or ending")
-            linked_products.add((page_no, code))
+            rest = message[len(prefix) :]
+            code = ""
+            name = ""
+            page_text = ""
+            if rest.startswith(f"{config['name']} "):
+                rest = rest[len(config["name"]) + 1 :]
+                if "), page " not in rest or " (" not in rest:
+                    link_errors.append(f"page {page_no}: unexpected message text")
+                    continue
+                before, tail = rest.rsplit("), page ", 1)
+                code, name = before.split(" (", 1)
+                match = re.fullmatch(
+                    r"(\d+) of the "
+                    + re.escape(config["name"])
+                    + r" catalogue\. Please share price and availability\.",
+                    tail,
+                )
+                if not match:
+                    link_errors.append(f"page {page_no}: message has wrong brand or ending")
+                    continue
+                page_text = match.group(1)
+            else:
+                if " from the " not in rest:
+                    link_errors.append(f"page {page_no}: unexpected message text")
+                    continue
+                name, tail = rest.rsplit(" from the ", 1)
+                match = re.fullmatch(
+                    re.escape(config["name"])
+                    + r" catalogue, page (\d+)\. Please share price and availability\.",
+                    tail,
+                )
+                if not match:
+                    link_errors.append(f"page {page_no}: unexpected message text")
+                    continue
+                page_text = match.group(1)
+            linked_products.add((page_no, code or name))
             if not page_text.isdigit() or int(page_text) != page_no:
                 link_errors.append(f"page {page_no}: message says page {page_text}")
-            expected = [p for p in products_by_page.get(page_no, []) if p["code"] == code]
+            expected = [
+                p
+                for p in products_by_page.get(page_no, [])
+                if (p["code"] or p["name"]) == (code or name)
+            ]
             if not expected:
-                link_errors.append(f"page {page_no}: link code {code} is not a recorded product")
+                link_errors.append(f"page {page_no}: link {code or name} is not a recorded product")
         links_by_page[page_no] = page_wa
         if len(page_wa) > 250:
             over_cap_pages.append(page_no)
@@ -251,39 +296,62 @@ def qa_brand(mapping, config: dict, number: str) -> tuple[bool, Path]:
 
     if config.get("linkMode") == "card":
         card_issues: list[str] = []
-        expected_card_rects: set[tuple[float, ...]] = set()
         for product in products:
             card = product.get("card")
+            label = product["code"] or product["name"]
             if not card:
-                card_issues.append(f"page {product['page']}: {product['code']} has no card rectangle")
+                card_issues.append(f"page {product['page']}: {label} has no card rectangle")
                 continue
             rect = fitz.Rect(card)
-            code_rect = fitz.Rect(product["bbox"])
-            if not rect.contains(code_rect):
-                card_issues.append(f"page {product['page']}: {product['code']} code is outside its card")
-            expected_card_rects.add(rect_key(rect))
+            anchor = fitz.Rect(product["bbox"])
+            if not rect.contains(anchor):
+                card_issues.append(f"page {product['page']}: {label} text is outside its card")
             page_no = int(product["page"])
-            if page_no <= output.page_count:
-                actual = {
-                    rect_key(fitz.Rect(link["from"]))
-                    for link in output.load_page(page_no - 1).get_links()
-                }
-                if rect_key(rect) not in actual:
-                    card_issues.append(f"page {page_no}: card link for {product['code']} is missing")
+            if page_no > output.page_count:
+                continue
+            page = output.load_page(page_no - 1)
+            page_links = [
+                fitz.Rect(link["from"])
+                for link in page.get_links()
+                if link.get("uri", "").startswith("https://wa.me/")
+            ]
+            if not any(rect_close(rect, link_rect) for link_rect in page_links):
+                card_issues.append(f"page {page_no}: card link for {label} is missing")
+            card_text = normalized_text(page.get_text("text", clip=rect))
+            if normalized_text(product["name"]) not in card_text:
+                card_issues.append(f"page {page_no}: {label} title is not inside the linked card")
+            if product["code"] and normalized_code_text(product["code"]) not in normalized_code_text(card_text):
+                card_issues.append(f"page {page_no}: {label} code is not inside the linked card")
+            images = [
+                fitz.Rect(item["bbox"])
+                for item in page.get_image_info()
+                if item["bbox"][2] - item["bbox"][0] > 8
+                and item["bbox"][3] - item["bbox"][1] > 8
+            ]
+            image_inside = any(
+                image.get_area() >= 500
+                and rect.contains(fitz.Point((image.x0 + image.x1) / 2, (image.y0 + image.y1) / 2))
+                for image in images
+            )
+            if not image_inside:
+                card_issues.append(f"page {page_no}: {label} card has no product image inside it")
         result["card_links"] = (
             "PASS" if not card_issues else "FAIL",
-            f"{len(products)} transparent card links, each containing its code"
+            f"{len(products)} transparent card links; each contains its title, code and product image"
             if not card_issues
-            else "; ".join(card_issues[:8]),
+            else "; ".join(card_issues[:10]),
         )
 
-    # 4. Coverage of recorded code cells (button links are a separate tap target).
-    product_keys = {(int(product["page"]), product["code"]) for product in products}
+    # 4. Coverage of recorded product cards (button links are a separate tap target).
+    product_keys = {
+        (int(product["page"]), product["code"] or product["name"]) for product in products
+    }
     linked_keys = linked_products & product_keys
     coverage = (len(linked_keys) / len(product_keys) * 100) if product_keys else 0.0
+    unit = "product cards" if config.get("linkMode") == "card" else "recorded code cells"
     result["coverage"] = (
         "PASS" if coverage >= 98.0 else "FAIL",
-        f"{len(linked_keys)} of {len(product_keys)} recorded code cells linked = {coverage:.2f}% "
+        f"{len(linked_keys)} of {len(product_keys)} {unit} linked = {coverage:.2f}% "
         f"({wa_links} total links including visible buttons)",
     )
 
@@ -326,20 +394,38 @@ def qa_brand(mapping, config: dict, number: str) -> tuple[bool, Path]:
     )
 
     # 6. Precision sample and review contact sheet.
-    sample = random.Random(20261118).sample(products, min(40, len(products)))
+    sample = (
+        products
+        if config.get("linkMode") == "card"
+        else random.Random(20261118).sample(products, min(40, len(products)))
+    )
     precision_errors: list[str] = []
     cards: list[str] = []
+    card_mode = config.get("linkMode") == "card"
     for product in sample:
         page_no = int(product["page"])
         code = product["code"]
         name = product["name"]
-        if not code_re.fullmatch(code) or not name:
-            precision_errors.append(f"page {page_no}: {code}")
+        label = code or name
+        if not name or (code and not code_re.fullmatch(code)):
+            precision_errors.append(f"page {page_no}: {label}")
         page = source.load_page(page_no - 1)
         words = page.get_text("words")
         code_words = [item for item in words if item[4].strip(".,;:()[]") == code]
+        page_text = normalized_text(page.get_text("text"))
         in_context = False
-        if config.get("mode") == "heading":
+        if config.get("mode") == "cards":
+            card = fitz.Rect(product["card"]) if product.get("card") else fitz.Rect()
+            in_context = (
+                not card.is_empty
+                and card.contains(fitz.Rect(product["bbox"]))
+                and normalized_text(name) in page_text
+                and (
+                    not code
+                    or normalized_code_text(code) in normalized_code_text(page_text)
+                )
+            )
+        elif config.get("mode") == "heading":
             zones = [tuple(pair) for pair in config.get("codeXZones", [])]
             in_context = bool(name) and any(
                 z0 <= float(product["bbox"][0]) < z1 for z0, z1 in zones
@@ -354,24 +440,29 @@ def qa_brand(mapping, config: dict, number: str) -> tuple[bool, Path]:
             column = sum(1 for item in words if abs(item[0] - code_word[0]) < 4 and re.fullmatch(config.get("codeRegex", r"."), item[4].strip(".,;:()[]") or ""))
             in_context = near_code_label or column >= 2
         if not in_context:
-            precision_errors.append(f"page {page_no}: {code} lacks header/column context")
+            precision_errors.append(f"page {page_no}: {label} lacks header/column context")
 
-        x0, y0, x1, y1 = product["bbox"]
-        clip = fitz.Rect(x0 - 80, y0 - 26, x1 + 90, y1 + 26) & page.rect
+        if card_mode and product.get("card"):
+            box = fitz.Rect(product["card"]) & page.rect
+            clip = box
+        else:
+            x0, y0, x1, y1 = product["bbox"]
+            box = fitz.Rect(x0, y0, x1, y1)
+            clip = fitz.Rect(x0 - 80, y0 - 26, x1 + 90, y1 + 26) & page.rect
         pixmap = output.load_page(page_no - 1).get_pixmap(clip=clip, matrix=fitz.Matrix(1.6, 1.6), alpha=False)
         image = base64.b64encode(pixmap.tobytes("png")).decode("ascii")
-        left = (x0 - clip.x0) / clip.width * 100
-        top = (y0 - clip.y0) / clip.height * 100
-        width = (x1 - x0) / clip.width * 100
-        height = (y1 - y0) / clip.height * 100
+        left = (box.x0 - clip.x0) / clip.width * 100
+        top = (box.y0 - clip.y0) / clip.height * 100
+        width = (box.x1 - box.x0) / clip.width * 100
+        height = (box.y1 - box.y0) / clip.height * 100
         cards.append(
             f"""<article class="card">
   <div class="crop"><img src="data:image/png;base64,{image}" alt="Catalogue page {page_no} crop">
     <span class="box" style="left:{left:.2f}%;top:{top:.2f}%;width:{width:.2f}%;height:{height:.2f}%"></span>
   </div>
-  <h3>{html.escape(code)}</h3>
+  <h3>{html.escape(code or "Title-only link")}</h3>
   <p class="name">{html.escape(name)}</p>
-  <p class="meta">Page {page_no} · {html.escape(product.get('confidence', ''))}</p>
+  <p class="meta">Page {page_no} · {html.escape(product.get('confidence', ''))} · {html.escape(product.get('note', ''))}</p>
   <a href="{html.escape(product['wa_message'])}">Enquiry message</a>
 </article>"""
         )
@@ -391,8 +482,12 @@ def qa_brand(mapping, config: dict, number: str) -> tuple[bool, Path]:
         "h3{margin:8px 0 2px;font-size:16px}.name{margin:0 0 4px;color:#4a4f57}.meta{margin:0;color:#5e646c;font-size:12px}"
         "a{color:#74092b;word-break:break-all}</style>"
         f"<h1>{html.escape(config['name'])} — {len(sample)} link sample</h1>"
-        "<p>Red/gold boxes mark the link rectangle. Check that the code and name make sense, then approve the brand.</p>"
-        "<div class='grid'>" + "".join(cards) + "</div></html>"
+        + (
+            "<p>Each gold outline is the exact tap area. Check that the title, printed code and product image inside it belong together, then approve the brand.</p>"
+            if card_mode
+            else "<p>Gold boxes mark the link rectangle. Check that the code and name make sense, then approve the brand.</p>"
+        )
+        + "<div class='grid'>" + "".join(cards) + "</div></html>"
     )
     (report_dir / "review.html").write_text(review_html, encoding="utf-8")
 
