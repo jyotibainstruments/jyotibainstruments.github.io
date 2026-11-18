@@ -42,14 +42,17 @@ Until permission and files arrive, the site shows text wordmarks.
 
 ## Catalogues
 
-- [ ] `public/catalogues/mahr.pdf`
-- [ ] `public/catalogues/mitutoyo.pdf`
-- [ ] `public/catalogues/insize.pdf`
-- [ ] `public/catalogues/baker.pdf`
-- [ ] `public/catalogues/wika.pdf`
-- [ ] Optional first-page posters: `public/catalogues/<slug>.jpg`
+Originals belong in `inbox/Catalogues/` (git-ignored). Generated, WhatsApp-annotated copies belong in `build/catalogues/` (git-ignored) and are uploaded by the owner to Google Drive. Do not commit PDFs, reports or extracted product lists.
 
-The owner supplies the PDFs. The site builds the viewer and facade.
+- [x] Insize source: `inbox/Catalogues/108B.pdf` (identified from page text).
+- [x] Mitutoyo source: `inbox/Catalogues/D-BOOK_2024E.pdf` (identified from page text).
+- [x] Marvel source: `inbox/Catalogues/Marvel Products Catalog.pdf` — identity unclear (Marvel Engineering Company, not "Markvel"), so it was not annotated.
+- [ ] Mahr PDF, if a Drive embed is wanted. The published official catalogue is an online flipbook; it is never scraped.
+- [ ] Manufacturer's written permission to host an annotated copy for each brand to be published.
+- [ ] Google Drive file ID and "Anyone with the link: Viewer" sharing for each approved copy.
+- [ ] Owner review of `reports/catalogues/<brand>/review.html` before granting permission.
+- [ ] Confirm the WhatsApp number before upload; it is baked into every PDF link and a change means rebuilding and re-uploading.
+- [ ] Optional first-page posters only if a small PDF is self-hosted with `embed: "self"` (not needed for Drive).
 
 ## Certificates and recognition
 

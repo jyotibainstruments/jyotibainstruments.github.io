@@ -162,3 +162,14 @@ See `docs/CERTIFICATES_EXTRACTED.md` for exact printed wording, constraints, and
 - **Brands.** Section 6 brand names may be shown on the site as a plain list headed "Brands we deal with" (names only: Mahr, Markvel, Mitutoyo, Baker, Mass, Insize, Kains, Crystal, Luthra, plus Britool, WIKA, Micro, SHRIJI, Reliable). Never write "authorised", "official" or "distributor".
 - **Featured instruments.** The four brochure products in section 5 may appear as cards with their stated features. No codes, prices or ranges.
 - **Placeholders.** A `Placeholder` never renders caption text such as "to be supplied" on a production build. If an image is missing, redesign the layout so the slot is not needed.
+
+## 12. Catalogue display rules (owner-approved 2026-11-18)
+
+- **Source files.** Manufacturer catalogues supplied by the owner stay in `inbox/Catalogues/` and are never committed. Generated, annotated copies and reports stay in `build/catalogues/` and `reports/catalogues/`, also uncommitted.
+- **Permission states.** Every company starts with `catalogue.permission: "pending"`. Only the owner changes it.
+  - `pending` or `none`: show the official catalogue link (where supplied) and a WhatsApp enquiry. No embedded copy and no Drive request before a tap.
+  - `granted`: a Drive-embedded copy is allowed only when the manufacturer has permitted it in writing and a Drive file ID is present. A build fails if a copy is embedded without `granted`, or if `published: true` without both `granted` and a file ID.
+- **Annotated copies.** The WhatsApp number is baked into each generated PDF. If the number changes, every annotated copy must be rebuilt and re-uploaded.
+- **Extracted product lists are local only.** Codes and names derived from a manufacturer's catalogue are not published on the site, are not used to generate HTML product pages, and are never used to invent prices, ranges or specs.
+- **Wording.** "Authorised"/"official"/"distributor" stays limited to the confirmed Mahr (Belgaum and Hubli) and Insize (India) certificates. Mitutoyo, Marvel and all other brand names are names only.
+

@@ -103,42 +103,29 @@ Rules that must not drift:
 - `featured: true` = appears in the home marquee and gets the gold tag on `/clients/`.
 - Locations as printed in the company's documents; spellings follow the brochure. When the owner corrects a spelling, change it here and it propagates to every page.
 
-## Publish a company (brand) and its catalogue PDF
+## Adding or updating a catalogue
 
-Five brand seeds exist in `src/data/companies.json`: Mahr, Mitutoyo, Insize, Baker, WIKA — all with `published: false`.
+Brand seeds live in `src/data/companies.json` (Mahr, Mitutoyo, Insize, Baker, WIKA, Marvel). Every catalogue starts `permission: "pending"` and `published: false`; only the owner may publish one.
 
-1. **Add the catalogue PDF** at `public/catalogues/<slug>.pdf` (e.g. `public/catalogues/mahr.pdf`). The name must use the company's `slug`.
-2. **Add the optional first-page poster** at `public/catalogues/<slug>.jpg`.
-3. **Fill the company entry:**
+1. **Put the manufacturer's PDF in `inbox/Catalogues/`.** This folder is git-ignored; originals are never edited or committed.
+2. **Build the annotated copy:** `npm run catalogues:build -- <brand>` (for example `insize`). Omit the brand to process every mapped catalogue. Output goes to `build/catalogues/<brand>/<brand>-enquire.pdf`; extracted rows and reports go to `build/catalogues/` and `reports/catalogues/`, all git-ignored.
+3. **Review the QA report and contact sheet:** `npm run catalogues:qa -- <brand>`, then open `reports/catalogues/<brand>/review.html`. Check that codes, names and link boxes make sense. Automated checks cannot replace this review.
+4. **Upload the PDF to Google Drive** with the **same filename**. For an update, use "Manage versions" on the existing Drive file so the link keeps working. Set "Anyone with the link: Viewer".
+5. **Paste the Drive file ID** into `companies.json` as `catalogue.driveId`.
+6. **Publish** only after the manufacturer has allowed the annotated copy in writing: set `catalogue.permission: "granted"` and `published: true`. A build fails if a Drive copy is embedded without `granted`, or if a company is published without both `granted` and a file ID.
+7. Run `npm run catalogues:check` (also part of `npm run audit`). It prints every company's embed mode and fails on ungranted embeds or tracked catalogue data.
 
-```json
-{
-  "slug": "mahr",
-  "name": "Mahr",
-  "logo": "/Logo/mahr.svg",              // optional: put the logo file in public/ and set the path
-  "intro": "…",                          // optional description text (facts only)
-  "pdf": "/catalogues/mahr.pdf",         // must match "/catalogues/<slug>.pdf" exactly, or null
-  "categories": [                        // optional chips that open the viewer at a page
-    { "name": "Length measuring machines", "page": 2 },
-    { "name": "Height gauges", "page": 4 }
-  ],
-  "highlights": [ { "name": "Digimar 817 CLT" } ],
-  "published": true
-}
-```
+Notes:
 
-4. **Set `published: true`.** The build then generates `/products/<company>/`, adds it to the sitemap, nav dropdown, footer and home carousel.
-- A company with `published: true` but **no PDF** shows a neutral enquiry panel for that brand — that is supported and safe.
+- `catalogue.embed` is `drive` for uploaded annotated copies, `external` for a manufacturer's website link plus WhatsApp, and `self` for a small self-hosted PDF.js file. Nothing from Google loads before a visitor taps "Open catalogue".
+- The Mitutoyo copy is ~192 MB; Drive previews can fail on files that large. `npm run catalogues:build -- mitutoyo -- --split 250` writes smaller parts. Test a real embed before granting permission.
+- A Mahr PDF has not been supplied. The official Mahr catalogue is an online flipbook and is never scraped.
 - `PUBLIC_SHOW_DRAFTS=1 npm run dev` previews unpublished companies during development only.
-
-## Replace a PDF
-
-Overwrite the file at `public/catalogues/<slug>.pdf` with the same filename, commit, push. No code change needed. If the category page numbers change, update the `categories[].page` values in `companies.json`.
 
 ## Change the WhatsApp number
 
-- The number lives in **one place**: `whatsapp` inside `src/config/site.ts`. Every WhatsApp button on the site is built from it; it is never hard-coded in components.
-- The pre-filled message templates live in `src/lib/whatsapp.ts` (`productEnquiry`, `serviceEnquiry`).
+- The number lives in **one place**: `whatsapp` inside `src/config/site.ts`. Every WhatsApp button on the site is built from it; it is never hard-coded in components. The catalogue tools read the same value, so they never retype it either.
+- The pre-filled message templates live in `src/lib/whatsapp.ts` (`productEnquiry`, `serviceEnquiry`). The template inside each annotated catalogue PDF also includes the number, so changing it means rebuilding and re-uploading every published catalogue before the update goes live.
 - Each button carries a `data-wa="<placement>"` attribute used by analytics.
 
 ## Analytics (optional)
