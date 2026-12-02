@@ -23,15 +23,9 @@
     "intro": null,
     "categories": [],
     "highlights": [],
-    "published": false,
+    "published": true,
     "confirmed": true,
-    "catalogue": {
-      "permission": "pending",
-      "embed": "drive",
-      "driveId": null,
-      "officialUrl": "https://www.insize.com/GeneralCatalogues/408791.html",
-      "enquirePdfBuilt": true
-    }
+    "catalogue": null
   },
   {
     "slug": "mitutoyo",

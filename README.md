@@ -103,12 +103,12 @@ Rules that must not drift:
 - `featured: true` = appears in the home marquee and gets the gold tag on `/clients/`.
 - Locations as printed in the company's documents; spellings follow the brochure. When the owner corrects a spelling, change it here and it propagates to every page.
 
-## Adding or updating a catalogue
+## Adding or updating a brand catalogue (annotated copy)
 
-Brand seeds live in `src/data/companies.json` (Mahr, Mitutoyo, Insize, Baker, WIKA, Marvel). Every catalogue starts `permission: "pending"` and `published: false`; only the owner may publish one.
+Brand seeds live in `src/data/companies.json` (Mahr, Mitutoyo, Insize, Baker, WIKA, Marvel). Every catalogue starts `permission: "pending"` and `published: false`; only the owner may publish one. Insize is the exception: it publishes the supplied originals through `src/data/catalogues.json` (see the next section), not through this annotated-copy flow.
 
 1. **Put the manufacturer's PDF in `inbox/Catalogues/`.** This folder is git-ignored; originals are never edited or committed.
-2. **Build the annotated copy:** `npm run catalogues:build -- <brand>` (for example `insize`). Omit the brand to process every mapped catalogue. Output goes to `build/catalogues/<brand>/<brand>-enquire.pdf`; extracted rows and reports go to `build/catalogues/` and `reports/catalogues/`, all git-ignored.
+2. **Build the annotated copy:** `npm run catalogues:build -- <brand>` (for example `mahr`). Omit the brand to process every mapped catalogue. Output goes to `build/catalogues/<brand>/<brand>-enquire.pdf`; extracted rows and reports go to `build/catalogues/` and `reports/catalogues/`, all git-ignored.
 3. **Review the QA report and contact sheet:** `npm run catalogues:qa -- <brand>`, then open `reports/catalogues/<brand>/review.html`. Check that codes, names and link boxes make sense. Automated checks cannot replace this review.
 4. **Upload the PDF to Google Drive** with the **same filename**. For an update, use "Manage versions" on the existing Drive file so the link keeps working. Set "Anyone with the link: Viewer".
 5. **Paste the Drive file ID** into `companies.json` as `catalogue.driveId`.
@@ -122,10 +122,22 @@ Notes:
 - A Mahr PDF has now been supplied (`Mahr-Metrology-EN-US.pdf`) and is built like the other brands. The older official Mahr flipbook is never scraped.
 - `PUBLIC_SHOW_DRAFTS=1 npm run dev` previews unpublished companies during development only.
 
+## Product-area catalogues (Insize originals)
+
+Insize publishes the 21 catalogues exactly as supplied, grouped into eight product areas. The data lives in `src/data/catalogues.json`, not in the per-company `catalogue` object.
+
+- `company` must match a slug in `companies.json`. A company may have either a single `catalogue` object or grouped entries, never both.
+- Each group has a `slug`, `title` and `summary`; each catalogue has a `slug`, `title`, `pages`, `permission` and `driveId`.
+- `/products/insize/` lists the areas and all 21 titles; `/products/insize/<group>/` embeds that area's catalogues with `CatalogueEmbed`. Nothing loads from Drive before the visitor taps "Open catalogue".
+- All 21 entries are `permission: "granted"` with a public Drive ID. `npm run catalogues:check` fails a published company if any entry lacks either, if a Drive ID is reused, if a company has both data sources, or if `public/Catalogues` exists.
+- Source PDFs live in `inbox/Catalogues/INSIZE/` (git-ignored). Never copy them into `public/`.
+- To update a catalogue, use "Manage versions" on the same Drive file so the ID stays valid, then update `pages` if the page count changed.
+- These PDFs are unchanged: they contain no JIE WhatsApp links. The enquiry buttons sit on the page around the viewer.
+
 ## Change the WhatsApp number
 
 - The number lives in **one place**: `whatsapp` inside `src/config/site.ts`. Every WhatsApp button on the site is built from it; it is never hard-coded in components. The catalogue tools read the same value, so they never retype it either.
-- The pre-filled message templates live in `src/lib/whatsapp.ts` (`productEnquiry`, `serviceEnquiry`). The template inside each annotated catalogue PDF also includes the number, so changing it means rebuilding and re-uploading every published catalogue before the update goes live.
+- The pre-filled message templates live in `src/lib/whatsapp.ts` (`productEnquiry`, `serviceEnquiry`). The template inside each annotated catalogue PDF also includes the number, so changing it means rebuilding and re-uploading every published catalogue before the update goes live. The Insize product-area PDFs are unchanged and contain no number, so they need no rebuild.
 - Each button carries a `data-wa="<placement>"` attribute used by analytics.
 
 ## Analytics (optional)
@@ -156,7 +168,7 @@ src/data/             all page copy and datasets, Zod-validated in src/lib/conte
 src/config/site.ts    name, contacts, WhatsApp number, unconfirmed-claim flags
 src/lib/              whatsapp.ts (enquiry URLs), seo.ts (JSON-LD), url.ts, content.ts, slug.ts
 src/styles/           tokens.css (design tokens) + global.css (reset, buttons, focus, print)
-public/               favicons, Logo/, catalogues/, pdfjs/ (vendored viewer), robots.txt/sitemap generated into dist
+public/               favicons, Logo/, pdfjs/ (vendored viewer), robots.txt/sitemap generated into dist
 scripts/brand-assets.mjs   rebuilds optimised logo variants into src/assets/brand/
 docs/                 the source-of-truth documents (see table above)
 ```

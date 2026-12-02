@@ -4,8 +4,10 @@ import WhatsAppButton from './WhatsAppButton.astro';
 import {
   calibrationDisciplines,
   calibrationOverview,
+  catalogueGroupPath,
   companyPath,
   otherServices,
+  visibleCatalogueGroups,
   visibleCompanies,
 } from '../lib/content';
 import { url } from '../lib/url';
@@ -140,22 +142,56 @@ const secondaryLinks = [
             </svg>
           </button>
           <div class="dropdown dropdown--products" id="nav-products" data-dropdown-panel hidden>
-            <ul class="dropdown__list">
-              {
-                visibleCompanies.map((company) => (
-                  <li>
-                    <a class="dropdown__link" href={url(companyPath(company.slug))}>
-                      {company.name}
+            {
+              visibleCatalogueGroups.length > 0 ? (
+                <>
+                  <div class="dropdown__grid">
+                    <div>
+                      <p class="dropdown__label">Brands</p>
+                      <ul class="dropdown__list">
+                        {visibleCompanies.map((company) => (
+                          <li>
+                            <a class="dropdown__link" href={url(companyPath(company.slug))}>
+                              {company.name}
+                            </a>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                    <div>
+                      <p class="dropdown__label">Product areas</p>
+                      <ul class="dropdown__list">
+                        {visibleCatalogueGroups.map(({ company, group }) => (
+                          <li>
+                            <a class="dropdown__link" href={url(catalogueGroupPath(company.slug, group.slug))}>
+                              {group.title}
+                            </a>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  </div>
+                  <div class="dropdown__footer">
+                    <a href={url('/products/')}>All products</a>
+                  </div>
+                </>
+              ) : (
+                <ul class="dropdown__list">
+                  {visibleCompanies.map((company) => (
+                    <li>
+                      <a class="dropdown__link" href={url(companyPath(company.slug))}>
+                        {company.name}
+                      </a>
+                    </li>
+                  ))}
+                  <li class="dropdown__footer-item">
+                    <a class="dropdown__link dropdown__link--strong" href={url('/products/')}>
+                      All products
                     </a>
                   </li>
-                ))
-              }
-              <li class="dropdown__footer-item">
-                <a class="dropdown__link dropdown__link--strong" href={url('/products/')}>
-                  All products
-                </a>
-              </li>
-            </ul>
+                </ul>
+              )
+            }
           </div>
         </li>
 
@@ -270,6 +306,18 @@ const secondaryLinks = [
                 visibleCompanies.map((company) => (
                   <li>
                     <a href={url(companyPath(company.slug))}>{company.name}</a>
+                  </li>
+                ))
+              }
+              {
+                visibleCatalogueGroups.length > 0 && (
+                  <li class="sheet__subhead">Product areas</li>
+                )
+              }
+              {
+                visibleCatalogueGroups.map(({ company, group }) => (
+                  <li>
+                    <a href={url(catalogueGroupPath(company.slug, group.slug))}>{group.title}</a>
                   </li>
                 ))
               }
@@ -559,6 +607,11 @@ const secondaryLinks = [
   }
 
   .dropdown--services {
+    width: 620px;
+    max-width: calc(100vw - 32px);
+  }
+
+  .dropdown--products {
     width: 620px;
     max-width: calc(100vw - 32px);
   }

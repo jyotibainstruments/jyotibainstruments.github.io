@@ -8,6 +8,7 @@ These scripts profile the manufacturer PDFs in `inbox/Catalogues/`, build WhatsA
 - All generated output goes to `build/catalogues/` and `reports/catalogues/` (git-ignored).
 - Tools refuse to write PDFs, CSVs or product data under `public/`, `src/` or `docs/`.
 - `git ls-files inbox build reports` must print nothing.
+- Insize is the exception to the annotation flow: its 21 catalogues are published unchanged from Drive, grouped in `src/data/catalogues.json`, with no links added inside the PDFs. Those originals live in `inbox/Catalogues/INSIZE/`. Never copy them under `public/`; `npm run catalogues:check` fails if `public/Catalogues` exists.
 - Extracted product lists derive from copyrighted catalogues: never publish them and never generate HTML product pages from them.
 - The only PDF changes are URI link annotations over product codes and small crimson "Enquire" pills where there is free space. No re-typing, recolouring, cropping, redaction, recompression or removal of branding.
 - No invented data. Names and codes come only from page text. No prices.
@@ -51,3 +52,4 @@ An omitted brand argument processes every mapped catalogue. Brand configs live i
 - `D-BOOK_2024E.pdf` → Mitutoyo (Mitutoyo accreditation lists and legal notice).
 - `Mahr-Metrology-EN-US.pdf` → Mahr (676-page PDF product catalog; `Order no.` tables). Page 2 is image-only and skipped.
 - `Marvel Products Catalog.pdf` → Marvel (owner confirmed 2026-11-18 that "Markvel" was a typo). Card-grid extraction via `brands/marvel.json`; 105 cards (82 with a model number, 23 title-only, 3 mismatched model cells withheld).
+- `inbox/Catalogues/INSIZE/*.pdf` → the 21 catalogue originals behind `src/data/catalogues.json`. They are embedded as supplied and are not annotated, so the build/profile steps do not apply to them.

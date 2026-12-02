@@ -173,3 +173,20 @@ See `docs/CERTIFICATES_EXTRACTED.md` for exact printed wording, constraints, and
 - **Extracted product lists are local only.** Codes and names derived from a manufacturer's catalogue are not published on the site, are not used to generate HTML product pages, and are never used to invent prices, ranges or specs.
 - **Wording.** "Authorised"/"official"/"distributor" stays limited to the confirmed Mahr (Belgaum and Hubli) and Insize (India) certificates. Mitutoyo, Marvel and all other brand names are names only; the owner confirmed on 2026-11-18 that "Markvel" in the source brochure was a typo for "Marvel".
 
+
+## 13. Product-area catalogue pages (owner-approved 2026-12-02)
+
+- **Insize catalogues.** JIE supplied 21 Insize catalogue PDFs and 21 public Google Drive links. They are published unchanged in eight product areas, 142 pages in total:
+  1. Calipers and micrometers (3 catalogues)
+  2. Height gauges and indicators (3)
+  3. Thickness and coating (3)
+  4. Surface and hardness (2)
+  5. Vision and inspection (2)
+  6. Angles and blocks (4)
+  7. Levels and fit-up gauges (2)
+  8. Holders, stands and points (2)
+- **What the pages may say.** The site lists each catalogue's editorial title and page count, and the product-area name and summary. Group names and summaries are labels for the catalogues; they add no specification, range, code, price or performance claim. The embedded PDF is the source for every product it contains.
+- **Titles.** Catalogue titles are light clean-ups of the filenames JIE supplied (for example "digital depth gauge , micrometer.pdf" became "Digital depth gauges and micrometers"). Several PDFs use non-Unicode fonts and extract no usable text; no product list, code or name was extracted for publication.
+- **Permission and display.** The owner approved publication on 2026-12-02 and every entry is `permission: "granted"` with a Drive file ID. Written permission from Insize is not on file (`OPEN_QUESTIONS.md` item 20). This approval covers these Insize catalogues only; no other brand may be published from it.
+- **No annotations.** The PDFs are displayed exactly as supplied. They contain no JIE-added WhatsApp links; the enquiry buttons are on the page around the viewer. Nothing loads from Google Drive until the visitor taps "Open catalogue".
+- **No new brand or dealer wording.** These pages do not add "authorised", "official" or "distributor" wording. The only Insize authorisation statement remains the confirmed dealer certificate wording in section 3.

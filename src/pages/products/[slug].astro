@@ -8,15 +8,26 @@ import WhatsAppButton from '../../components/WhatsAppButton.astro';
 import CtaPanel from '../../components/CtaPanel.astro';
 import CatalogueViewer from '../../components/CatalogueViewer.astro';
 import {
+  catalogueGroupPages,
+  catalogueGroupsForCompany,
+  catalogueGroupPath,
   companyCatalogueEmbedUrl,
   companyPath,
   displayableAuthorisationForBrand,
   getService,
+  isCatalogueGroupPublishable,
   visibleCompanies,
 } from '../../lib/content';
 import type { Company } from '../../lib/content';
 import { claims } from '../../config/site';
-import { breadcrumbJsonLd, companyTitle, companyDescription } from '../../lib/seo';
+import {
+  breadcrumbJsonLd,
+  companyCataloguesDescription,
+  companyCataloguesTitle,
+  collectionPageJsonLd,
+  companyTitle,
+  companyDescription,
+} from '../../lib/seo';
 import { productEnquiry, serviceEnquiry } from '../../lib/whatsapp';
 import { url } from '../../lib/url';
 
@@ -35,13 +46,26 @@ const items = [
   { name: company.name, path: companyPath(company.slug) },
 ];
 
-const heading = `${company.name} instruments: catalogue and enquiry`;
+const groups = catalogueGroupsForCompany(company.slug).filter(isCatalogueGroupPublishable);
+const totalCatalogues = groups.reduce((total, group) => total + group.catalogues.length, 0);
+const totalPages = groups.reduce((total, group) => total + catalogueGroupPages(group), 0);
+const hasGroups = groups.length > 0;
+
+const heading = hasGroups
+  ? `${company.name} instruments and catalogues`
+  : `${company.name} instruments: catalogue and enquiry`;
 
 /* Neutral, source-backed copy (CONTENT.md section 6). No dealer claims. */
 const intro = [
   'JIE supplies measuring instruments and spares from leading brands, and provides calibration, expert repair and servicing for all major brands of measuring instruments.',
-  `Browse the ${company.name} catalogue below and enquire on WhatsApp for specifications and pricing.`,
+  hasGroups
+    ? `Browse ${company.name} catalogues by product area below and enquire on WhatsApp for specifications and pricing.`
+    : `Browse the ${company.name} catalogue below and enquire on WhatsApp for specifications and pricing.`,
 ];
+
+const metaDescription = hasGroups
+  ? companyCataloguesDescription(company.name)
+  : companyDescription(company.name);
 
 /* Every company page links to calibration and repair for these instruments. */
 const relatedLinks = [getService('mechanical-pressure'), getService('repairs-and-tool-error-adjustment')];
@@ -50,14 +74,17 @@ const others = visibleCompanies.filter((item) => item.slug !== company.slug);
 const enquiryMessage = productEnquiry(`${company.name} instruments`);
 const cantFindMessage = serviceEnquiry(`${company.name} instruments`);
 const authorisation = claims.showAuthorisedBrands ? displayableAuthorisationForBrand(company.slug) : undefined;
-const hasEmbeddedCatalogue = companyCatalogueEmbedUrl(company) !== null;
+const hasEmbeddedCatalogue = hasGroups || companyCatalogueEmbedUrl(company) !== null;
 ---
 
 <SiteLayout
-  title={companyTitle(company.name)}
-  description={companyDescription(company.name)}
+  title={hasGroups ? companyCataloguesTitle(company.name) : companyTitle(company.name)}
+  description={metaDescription}
   path={companyPath(company.slug)}
-  jsonLd={[breadcrumbJsonLd(items)]}
+  jsonLd={[
+    collectionPageJsonLd({ name: heading, description: metaDescription, path: companyPath(company.slug) }),
+    breadcrumbJsonLd(items),
+  ]}
 >
   <PageHeader heading={heading} intro={intro} items={items}>
     <WhatsAppButton
@@ -87,10 +114,39 @@ const hasEmbeddedCatalogue = companyCatalogueEmbedUrl(company) !== null;
     </Section>
   )}
 
-  <Section tone="surface" labelledby="company-catalogue">
-    <SectionHeading id="company-catalogue" title="Catalogue" />
-    <CatalogueViewer company={company} />
-  </Section>
+  {
+    hasGroups ? (
+      <Section tone="surface" labelledby="company-catalogue">
+        <SectionHeading
+          id="company-catalogue"
+          title="Catalogues"
+          intro={`${groups.length} product areas · ${totalCatalogues} catalogues · ${totalPages} pages. Choose a product area to open its catalogues.`}
+        />
+        <ul class="grid">
+          {groups.map((group) => (
+            <li>
+              <Card href={url(catalogueGroupPath(company.slug, group.slug))}>
+                <div class="tile">
+                  <h3>{group.title}</h3>
+                  <p>{group.summary}</p>
+                  <p class="tile__list">{group.catalogues.map((entry) => entry.title).join(' · ')}</p>
+                  <span class="more">
+                    {group.catalogues.length} {group.catalogues.length === 1 ? 'catalogue' : 'catalogues'} ·{' '}
+                    {catalogueGroupPages(group)} pages
+                  </span>
+                </div>
+              </Card>
+            </li>
+          ))}
+        </ul>
+      </Section>
+    ) : company.catalogue ? (
+      <Section tone="surface" labelledby="company-catalogue">
+        <SectionHeading id="company-catalogue" title="Catalogue" />
+        <CatalogueViewer company={company} />
+      </Section>
+    ) : null
+  }
 
   {
     hasEmbeddedCatalogue && (
@@ -195,6 +251,10 @@ const hasEmbeddedCatalogue = companyCatalogueEmbedUrl(company) !== null;
     color: var(--ink-2);
     font-size: var(--text-xs);
     line-height: 1.6;
+  }
+
+  .tile .tile__list {
+    color: var(--ink-3);
   }
 
   .more {

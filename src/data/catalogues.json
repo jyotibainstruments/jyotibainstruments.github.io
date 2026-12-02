@@ -1,0 +1,210 @@
+[
+  {
+    "company": "insize",
+    "groups": [
+      {
+        "slug": "calipers-and-micrometers",
+        "title": "Calipers and micrometers",
+        "summary": "Vernier calipers, micrometers and digital depth gauges.",
+        "catalogues": [
+          {
+            "slug": "vernier-calipers",
+            "title": "Vernier calipers",
+            "pages": 27,
+            "permission": "granted",
+            "driveId": "1ICzwGU9bb-fS70rkF0xO845lzCjVKP_W"
+          },
+          {
+            "slug": "micrometers",
+            "title": "Micrometers",
+            "pages": 18,
+            "permission": "granted",
+            "driveId": "1tebcI7w_G4VVxluIQcv30ScXJoBMfh7x"
+          },
+          {
+            "slug": "digital-depth-gauges-and-micrometers",
+            "title": "Digital depth gauges and micrometers",
+            "pages": 6,
+            "permission": "granted",
+            "driveId": "1x8_00rk5_V14tvKbOFdMu6vHubwzMxo4"
+          }
+        ]
+      },
+      {
+        "slug": "height-gauges-and-indicators",
+        "title": "Height gauges and indicators",
+        "summary": "Height gauges and dial or digital indicators.",
+        "catalogues": [
+          {
+            "slug": "height-gauges",
+            "title": "Height gauges",
+            "pages": 4,
+            "permission": "granted",
+            "driveId": "1GOdE6bX4nx7EHSr4lT2p0ZUPnTbaprlp"
+          },
+          {
+            "slug": "indicators",
+            "title": "Indicators",
+            "pages": 6,
+            "permission": "granted",
+            "driveId": "1kJfsGyjKlhcyWExx-iYNUhXCMlztXWUf"
+          },
+          {
+            "slug": "gauges-and-indicators",
+            "title": "Gauges and indicators",
+            "pages": 6,
+            "permission": "granted",
+            "driveId": "1bEuhQkmVs76HdOrfOPJqd7JuQRrBj3Hi"
+          }
+        ]
+      },
+      {
+        "slug": "thickness-and-coating",
+        "title": "Thickness and coating",
+        "summary": "Coating, dial and ultrasonic thickness measurement, plus hardness testers.",
+        "catalogues": [
+          {
+            "slug": "coating-thickness-gauges",
+            "title": "Coating thickness gauges",
+            "pages": 3,
+            "permission": "granted",
+            "driveId": "1AlGBoMlmMeCD3fe-2RUcP2MD7FwoPZg9"
+          },
+          {
+            "slug": "dial-and-thickness-gauges",
+            "title": "Dial and thickness gauges",
+            "pages": 5,
+            "permission": "granted",
+            "driveId": "1LAN-qcNfcE7xKDxG6Bpc0zKH2aXv4x6Q"
+          },
+          {
+            "slug": "ultrasonic-thickness-gauges-and-hardness-testers",
+            "title": "Ultrasonic thickness gauges, scan micrometers, distance meters and hardness testers",
+            "pages": 9,
+            "permission": "granted",
+            "driveId": "1F7STZQqSkTGMGjFCofkQk-0FdxrLCUPt"
+          }
+        ]
+      },
+      {
+        "slug": "surface-and-hardness",
+        "title": "Surface and hardness",
+        "summary": "Roughness testers and durometers.",
+        "catalogues": [
+          {
+            "slug": "roughness-testers",
+            "title": "Roughness testers",
+            "pages": 3,
+            "permission": "granted",
+            "driveId": "1Upq2DyOya9ZDMble7LwwhwG2C6AhllRN"
+          },
+          {
+            "slug": "durometers",
+            "title": "Durometers",
+            "pages": 3,
+            "permission": "granted",
+            "driveId": "17JcgkIT_-5u6n5LIemJaCkWb_J2yxbOM"
+          }
+        ]
+      },
+      {
+        "slug": "vision-and-inspection",
+        "title": "Vision and inspection",
+        "summary": "Vision measuring systems, magnifiers and videoscopes.",
+        "catalogues": [
+          {
+            "slug": "cnc-and-manual-vision-measuring-systems",
+            "title": "CNC and manual vision measuring systems",
+            "pages": 6,
+            "permission": "granted",
+            "driveId": "1V6_vFneuwpOcNUK7EejD0qFrEWTXhQMe"
+          },
+          {
+            "slug": "magnifiers-and-videoscopes",
+            "title": "Magnifiers and videoscopes",
+            "pages": 5,
+            "permission": "granted",
+            "driveId": "1lfaa_VZ6oME3vkjAy7L_Wz4MjFBPBpn2"
+          }
+        ]
+      },
+      {
+        "slug": "angles-and-blocks",
+        "title": "Angles and blocks",
+        "summary": "Edge squares, V blocks, protractors and spring calipers.",
+        "catalogues": [
+          {
+            "slug": "edge-squares-and-wide-base",
+            "title": "Edge squares and wide base",
+            "pages": 4,
+            "permission": "granted",
+            "driveId": "1eUUFnN6Zk4INT2MPb72IrkdN36ZwC_6T"
+          },
+          {
+            "slug": "v-blocks",
+            "title": "V blocks",
+            "pages": 2,
+            "permission": "granted",
+            "driveId": "1QboRm8sW5ycV8uRhhYPf9f2aFtng3mDL"
+          },
+          {
+            "slug": "protractors",
+            "title": "Protractors",
+            "pages": 4,
+            "permission": "granted",
+            "driveId": "1UkWCHWgNin7FtcV2zXXCMP-ILqOzaDXb"
+          },
+          {
+            "slug": "spring-calipers-rulers-and-protractors",
+            "title": "Spring calipers, rulers and protractors",
+            "pages": 6,
+            "permission": "granted",
+            "driveId": "1CCGJ-iMVPmXt0ILottxVp2EQvsXhRr88"
+          }
+        ]
+      },
+      {
+        "slug": "levels-and-fit-up-gauges",
+        "title": "Levels and fit-up gauges",
+        "summary": "Digital levels and slope meters, plus welding and profile gauges.",
+        "catalogues": [
+          {
+            "slug": "digital-levels-and-slope-meters",
+            "title": "Digital levels and slope meters",
+            "pages": 4,
+            "permission": "granted",
+            "driveId": "1uL0Ive0DfQICe-hfLlFij7Tjj1yVV9C4"
+          },
+          {
+            "slug": "welding-taper-slot-radius-and-feeler-gauges",
+            "title": "Welding, taper slot, radius and feeler gauges",
+            "pages": 14,
+            "permission": "granted",
+            "driveId": "141N3HpasbhgpoUi1sFy1wXVuvOXjQA9j"
+          }
+        ]
+      },
+      {
+        "slug": "holders-stands-and-points",
+        "title": "Holders, stands and points",
+        "summary": "Holders, stands and contact points.",
+        "catalogues": [
+          {
+            "slug": "holders-and-stands",
+            "title": "Holders and stands",
+            "pages": 2,
+            "permission": "granted",
+            "driveId": "1Og1kBhd7uf2bCK3POoOkiTufoYlgvRYi"
+          },
+          {
+            "slug": "points",
+            "title": "Points",
+            "pages": 5,
+            "permission": "granted",
+            "driveId": "14SNijX73oB2Uf10JbSXN6ntleQUnpM-N"
+          }
+        ]
+      }
+    ]
+  }
+]

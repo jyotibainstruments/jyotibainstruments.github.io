@@ -147,6 +147,38 @@ export function companyDescription(name: string): string {
   return description;
 }
 
+export function companyCataloguesDescription(name: string): string {
+  const description = `Calibration, repair and supply of measuring instruments and spares. Browse ${name} catalogues by product area and enquire on WhatsApp.`;
+  if (description.length > 155) {
+    throw new Error(`Meta description is ${description.length} chars for company "${name}" (max 155)`);
+  }
+  return description;
+}
+
+export function companyCataloguesTitle(name: string): string {
+  const title = `${name} instruments and catalogues | JIE`;
+  if (title.length > 60) {
+    throw new Error(`Meta title is ${title.length} chars for company "${name}" (max 60)`);
+  }
+  return title;
+}
+
+export function catalogueGroupTitle(company: string, group: string): string {
+  const title = `${group} | ${company} catalogues | JIE`;
+  if (title.length > 60) {
+    throw new Error(`Meta title is ${title.length} chars for group "${group}" (max 60)`);
+  }
+  return title;
+}
+
+export function catalogueGroupDescription(company: string, group: string): string {
+  const description = `${company} product area: ${group}. View the catalogues from JIE on this site and enquire on WhatsApp for specifications and pricing.`;
+  if (description.length > 155) {
+    throw new Error(`Meta description is ${description.length} chars for group "${group}" (max 155)`);
+  }
+  return description;
+}
+
 export function faqJsonLd(items: Array<{ question: string; answer: string }>): JsonLd {
   return {
     '@context': 'https://schema.org',

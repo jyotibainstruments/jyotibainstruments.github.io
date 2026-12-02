@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import officesJson from '../data/offices.json';
 import companiesJson from '../data/companies.json';
+import cataloguesJson from '../data/catalogues.json';
 import clientsJson from '../data/clients.json';
 import servicesJson from '../data/services.json';
 import processJson from '../data/process.json';
@@ -125,13 +126,7 @@ const companySchema = z.object({
     .default([]),
   published: z.boolean(),
   confirmed: z.boolean().default(false),
-  catalogue: companyCatalogueSchema.default({
-    permission: 'pending',
-    embed: 'external',
-    driveId: null,
-    officialUrl: null,
-    enquirePdfBuilt: false,
-  }),
+  catalogue: companyCatalogueSchema.nullable().default(null),
 });
 
 export type Company = z.infer<typeof companySchema>;
@@ -153,18 +148,8 @@ export const companies = parseCollection(
             message: `PDF must be "/catalogues/${item.slug}.pdf"`,
           });
         }
-        const driveId = item.catalogue.driveId;
-        const embeddable =
-          item.catalogue.permission === 'granted' && !!driveId && item.catalogue.embed !== 'external';
-        if (item.published && !embeddable) {
-          ctx.addIssue({
-            code: 'custom',
-            path: [index, 'published'],
-            message:
-              'A company may be published only when catalogue.permission is "granted" and a Drive file ID is present',
-          });
-        }
-        if (driveId && item.catalogue.permission !== 'granted') {
+        const driveId = item.catalogue?.driveId ?? null;
+        if (driveId && item.catalogue?.permission !== 'granted') {
           ctx.addIssue({
             code: 'custom',
             path: [index, 'catalogue'],
@@ -177,15 +162,193 @@ export const companies = parseCollection(
 );
 
 export function companyCatalogueEmbedUrl(company: Company): string | null {
+  if (!company.catalogue) return null;
   const { permission, embed, driveId } = company.catalogue;
   if (embed !== 'drive' || permission !== 'granted' || !driveId) return null;
   return `https://drive.google.com/file/d/${driveId}/preview`;
 }
 
 export function companyCatalogueViewUrl(company: Company): string | null {
+  if (!company.catalogue) return null;
   const { permission, embed, driveId } = company.catalogue;
   if (embed !== 'drive' || permission !== 'granted' || !driveId) return null;
   return `https://drive.google.com/file/d/${driveId}/view`;
+}
+
+/* Product catalogues, grouped by product area (Insize) */
+
+const catalogueEntrySchema = z
+  .object({
+    slug: z
+      .string()
+      .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'Use lowercase letters, digits and single hyphens'),
+    title: z.string().min(1).max(100),
+    pages: z.number().int().positive(),
+    permission: z.enum(['granted', 'pending', 'none']).default('pending'),
+    driveId: z
+      .string()
+      .regex(/^[A-Za-z0-9_-]{20,}$/, 'Use the Google Drive file ID only')
+      .nullable()
+      .default(null),
+  })
+  .superRefine((entry, ctx) => {
+    if (entry.permission !== 'granted' && entry.driveId) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['driveId'],
+        message: 'driveId is allowed only when permission is "granted"',
+      });
+    }
+    if (entry.permission === 'granted' && !entry.driveId) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['driveId'],
+        message: 'A granted catalogue needs a Drive file ID',
+      });
+    }
+  });
+
+const catalogueGroupSchema = z.object({
+  slug: z
+    .string()
+    .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'Use lowercase letters, digits and single hyphens'),
+  title: z.string().min(1).max(60),
+  summary: z.string().min(1).max(160),
+  catalogues: z.array(catalogueEntrySchema).min(1),
+});
+
+const companyCataloguesSchema = z.object({
+  company: z.string().min(1),
+  groups: z.array(catalogueGroupSchema).min(1),
+});
+
+export type CatalogueEntry = z.infer<typeof catalogueEntrySchema>;
+export type CatalogueGroup = z.infer<typeof catalogueGroupSchema>;
+export type CompanyCatalogues = z.infer<typeof companyCataloguesSchema>;
+
+export const catalogueCollections = parseCollection(
+  'catalogues',
+  z.array(companyCataloguesSchema).superRefine((items, ctx) => {
+    const seenCompanies = new Set<string>();
+    const seenDriveIds = new Map<string, string>();
+
+    items.forEach((item, index) => {
+      if (seenCompanies.has(item.company)) {
+        ctx.addIssue({
+          code: 'custom',
+          path: [index, 'company'],
+          message: `Duplicate catalogue set for company "${item.company}"`,
+        });
+      }
+      seenCompanies.add(item.company);
+
+      if (!companies.some((company) => company.slug === item.company)) {
+        ctx.addIssue({
+          code: 'custom',
+          path: [index, 'company'],
+          message: `Unknown company "${item.company}"; add it to companies.json first`,
+        });
+      }
+
+      const groupSlugs = new Set<string>();
+      const catalogueSlugs = new Set<string>();
+
+      item.groups.forEach((group, groupIndex) => {
+        if (groupSlugs.has(group.slug)) {
+          ctx.addIssue({
+            code: 'custom',
+            path: [index, 'groups', groupIndex, 'slug'],
+            message: `Duplicate product area "${group.slug}"`,
+          });
+        }
+        groupSlugs.add(group.slug);
+
+        group.catalogues.forEach((entry, entryIndex) => {
+          if (catalogueSlugs.has(entry.slug)) {
+            ctx.addIssue({
+              code: 'custom',
+              path: [index, 'groups', groupIndex, 'catalogues', entryIndex, 'slug'],
+              message: `Duplicate catalogue "${entry.slug}" in this company`,
+            });
+          }
+          catalogueSlugs.add(entry.slug);
+
+          if (entry.driveId) {
+            const existing = seenDriveIds.get(entry.driveId);
+            if (existing) {
+              ctx.addIssue({
+                code: 'custom',
+                path: [index, 'groups', groupIndex, 'catalogues', entryIndex, 'driveId'],
+                message: `Drive file ID already used by ${existing}`,
+              });
+            }
+            seenDriveIds.set(entry.driveId, `${item.company}/${group.slug}/${entry.slug}`);
+          }
+        });
+      });
+    });
+  }),
+  cataloguesJson,
+);
+
+function assertCataloguePublication(): void {
+  for (const company of companies) {
+    const groups = catalogueCollectionForCompany(company.slug)?.groups ?? [];
+
+    if (company.catalogue && groups.length > 0) {
+      throw new Error(
+        `Company "${company.slug}" has both a single catalogue and product groups. Keep one source of catalogue data.`,
+      );
+    }
+    if (!company.published) continue;
+
+    if (groups.length > 0) {
+      const blocked = groups.flatMap((group) =>
+        group.catalogues
+          .filter((entry) => entry.permission !== 'granted' || !entry.driveId)
+          .map((entry) => `${group.slug}/${entry.slug}`),
+      );
+      if (blocked.length > 0) {
+        throw new Error(
+          `Published company "${company.slug}" has catalogues without permission and a Drive ID: ${blocked.join(', ')}`,
+        );
+      }
+      continue;
+    }
+
+    if (
+      !company.catalogue ||
+      company.catalogue.permission !== 'granted' ||
+      !company.catalogue.driveId ||
+      company.catalogue.embed === 'external'
+    ) {
+      throw new Error(
+        `Published company "${company.slug}" needs a granted catalogue with a Drive ID, or product groups.`,
+      );
+    }
+  }
+}
+
+assertCataloguePublication();
+
+export function catalogueCollectionForCompany(companySlug: string): CompanyCatalogues | undefined {
+  return catalogueCollections.find((item) => item.company === companySlug);
+}
+
+export function catalogueGroupsForCompany(companySlug: string): CatalogueGroup[] {
+  return catalogueCollectionForCompany(companySlug)?.groups ?? [];
+}
+
+export function catalogueGroupPath(companySlug: string, groupSlug: string): string {
+  return `/products/${companySlug}/${groupSlug}/`;
+}
+
+export function catalogueGroupPages(group: CatalogueGroup): number {
+  return group.catalogues.reduce((total, entry) => total + entry.pages, 0);
+}
+
+export function isCatalogueGroupPublishable(group: CatalogueGroup): boolean {
+  return group.catalogues.every((entry) => entry.permission === 'granted' && Boolean(entry.driveId));
 }
 
 /* Clients */
@@ -450,6 +613,13 @@ export const home = parseCollection('home', homeSchema, homeJson);
 export const showDrafts = import.meta.env.PUBLIC_SHOW_DRAFTS === '1';
 
 export const visibleCompanies = companies.filter((company) => showDrafts || company.published);
+
+/** Product areas whose catalogues are all granted and have a Drive file ID. */
+export const visibleCatalogueGroups = visibleCompanies.flatMap((company) =>
+  catalogueGroupsForCompany(company.slug)
+    .filter(isCatalogueGroupPublishable)
+    .map((group) => ({ company, group })),
+);
 
 export const featuredClients = clients.filter((client) => client.featured);
 

@@ -1,0 +1,217 @@
+---
+import SiteLayout from '../../../layouts/SiteLayout.astro';
+import PageHeader from '../../../components/PageHeader.astro';
+import Section from '../../../components/Section.astro';
+import SectionHeading from '../../../components/SectionHeading.astro';
+import Card from '../../../components/Card.astro';
+import WhatsAppButton from '../../../components/WhatsAppButton.astro';
+import CatalogueEmbed from '../../../components/CatalogueEmbed.astro';
+import {
+  catalogueGroupPages,
+  catalogueGroupsForCompany,
+  catalogueGroupPath,
+  companyPath,
+  isCatalogueGroupPublishable,
+  visibleCompanies,
+} from '../../../lib/content';
+import type { CatalogueGroup, Company } from '../../../lib/content';
+import { breadcrumbJsonLd, catalogueGroupDescription, catalogueGroupTitle, collectionPageJsonLd } from '../../../lib/seo';
+import { productEnquiry } from '../../../lib/whatsapp';
+import { url } from '../../../lib/url';
+
+export function getStaticPaths() {
+  return visibleCompanies.flatMap((company) =>
+    catalogueGroupsForCompany(company.slug)
+      .filter(isCatalogueGroupPublishable)
+      .map((group) => ({
+        params: { slug: company.slug, group: group.slug },
+        props: { company, group },
+      })),
+  );
+}
+
+const { company, group } = Astro.props as { company: Company; group: CatalogueGroup };
+
+const path = catalogueGroupPath(company.slug, group.slug);
+const heading = `${group.title} from ${company.name}`;
+const description = catalogueGroupDescription(company.name, group.title);
+const items = [
+  { name: 'Home', path: '/' },
+  { name: 'Products', path: '/products/' },
+  { name: company.name, path: companyPath(company.slug) },
+  { name: group.title, path },
+];
+
+const otherGroups = catalogueGroupsForCompany(company.slug).filter(
+  (item) => item.slug !== group.slug && isCatalogueGroupPublishable(item),
+);
+const totalPages = catalogueGroupPages(group);
+const enquiryMessage = productEnquiry(`${company.name} ${group.title} catalogues`);
+---
+
+<SiteLayout
+  title={catalogueGroupTitle(company.name, group.title)}
+  description={description}
+  path={path}
+  jsonLd={[
+    collectionPageJsonLd({ name: heading, description, path }),
+    breadcrumbJsonLd(items),
+  ]}
+>
+  <PageHeader
+    heading={heading}
+    intro={[
+      group.summary,
+      'Open a catalogue below, then enquire on WhatsApp with the catalogue name and page for specifications and pricing.',
+    ]}
+    items={items}
+  >
+    <WhatsAppButton
+      slot="actions"
+      placement={`products-${company.slug}-${group.slug}`}
+      label={`Enquire about ${company.name} ${group.title} on WhatsApp`}
+      message={enquiryMessage}
+    />
+  </PageHeader>
+
+  <Section tone="surface" labelledby="group-catalogues">
+    <SectionHeading
+      id="group-catalogues"
+      title="Catalogues"
+      intro={`${group.catalogues.length} ${group.catalogues.length === 1 ? 'catalogue' : 'catalogues'} · ${totalPages} pages in total. Nothing loads from Google Drive until you open a catalogue.`}
+    />
+
+    <div class="catalogue-list">
+      {
+        group.catalogues.map((entry) =>
+          entry.driveId ? (
+            <CatalogueEmbed
+              company={company.name}
+              slug={entry.slug}
+              title={entry.title}
+              pages={entry.pages}
+              driveId={entry.driveId}
+            />
+          ) : null,
+        )
+      }
+    </div>
+  </Section>
+
+  {
+    otherGroups.length > 0 && (
+      <Section labelledby="group-others">
+        <SectionHeading
+          id="group-others"
+          title="Other Insize product areas"
+          intro="Browse the rest of the Insize catalogues by product area."
+          link={{ label: `All ${company.name} catalogues`, href: url(companyPath(company.slug)) }}
+        />
+
+        <ul class="areas">
+          {otherGroups.map((item) => (
+            <li>
+              <Card href={url(catalogueGroupPath(company.slug, item.slug))}>
+                <div class="area">
+                  <h3>{item.title}</h3>
+                  <p>{item.summary}</p>
+                  <span class="area__more">
+                    {item.catalogues.length} {item.catalogues.length === 1 ? 'catalogue' : 'catalogues'}
+                  </span>
+                </div>
+              </Card>
+            </li>
+          ))}
+        </ul>
+      </Section>
+    )
+  }
+
+  <Section tone="surface" labelledby="group-cta">
+    <div class="cta">
+      <div>
+        <h2 id="group-cta">Need a specific instrument or size?</h2>
+        <p>
+          Tell us what you measured or which part you need, and the team will point you to the right catalogue or
+          supply it from another leading brand.
+        </p>
+      </div>
+      <WhatsAppButton
+        placement={`catalogue-${company.slug}-${group.slug}-cantfind`}
+        label={`Ask about ${company.name} instruments on WhatsApp`}
+        message={productEnquiry(`${company.name} instruments`)}
+      />
+    </div>
+  </Section>
+</SiteLayout>
+
+<style>
+  .catalogue-list {
+    display: grid;
+    gap: var(--space-5);
+  }
+
+  .areas {
+    display: grid;
+    gap: var(--space-5);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  @media (min-width: 640px) {
+    .areas {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (min-width: 1080px) {
+    .areas {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  .area {
+    display: grid;
+    gap: var(--space-2);
+    align-content: start;
+  }
+
+  .area h3 {
+    margin: 0;
+    font-size: var(--text-lg);
+  }
+
+  .area p {
+    margin: 0;
+    color: var(--ink-2);
+    font-size: var(--text-sm);
+    line-height: 1.6;
+  }
+
+  .area__more {
+    margin-top: var(--space-2);
+    color: var(--crimson);
+    font-size: var(--text-sm);
+    font-weight: 650;
+  }
+
+  .cta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-5);
+  }
+
+  .cta h2 {
+    margin: 0 0 var(--space-2);
+    font-size: var(--text-xl);
+  }
+
+  .cta p {
+    max-width: 62ch;
+    margin: 0;
+    color: var(--ink-2);
+  }
+</style>
