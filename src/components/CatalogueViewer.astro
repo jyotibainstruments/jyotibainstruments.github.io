@@ -26,7 +26,7 @@ const fallbackMessage = `Hello JIE, I am interested in ${name} instruments. Plea
 
 {
   mode === 'drive' && embedUrl && viewUrl ? (
-    <div class="catalogue" data-drive data-drive-src={embedUrl}>
+    <div class="catalogue">
       <div class="catalogue__card">
         <div class="catalogue__cover" aria-hidden="true">
           <span class="catalogue__cover-mark"><Icon name="gauge" size={30} /></span>
@@ -37,27 +37,35 @@ const fallbackMessage = `Hello JIE, I am interested in ${name} instruments. Plea
         <div class="catalogue__body">
           <h2 class="catalogue__title">{name} catalogue</h2>
           <p class="catalogue__text">
-            The catalogue opens below on tap. Nothing loads from Google Drive until you open it.
+            The catalogue is shown below. Use “Open in new tab” for a larger view.
           </p>
           <div class="catalogue__actions">
-            <button class="btn btn--primary" type="button" data-drive-open data-catalogue-open={`drive-${slug}`}>
-              Open catalogue
-            </button>
             <a class="catalogue__newtab" href={viewUrl} target="_blank" rel="noopener noreferrer">
               Open in new tab
             </a>
+            <WhatsAppButton
+              placement={`catalogue-${slug}-enquiry`}
+              label={`Enquire about ${name} instruments on WhatsApp`}
+              message={fallbackMessage}
+              variant="secondary"
+            />
           </div>
           <p class="catalogue__hint">
-            Ask on WhatsApp with the catalogue name and page for specifications and pricing.
+            Shown in place from Google Drive. Ask on WhatsApp with the catalogue name and page for specifications and
+            pricing.
           </p>
         </div>
       </div>
-      <div class="catalogue__viewer" data-drive-panel hidden>
+      <div class="catalogue__viewer">
         <div class="catalogue__bar">
           <p class="catalogue__bar-title">{name} catalogue</p>
-          <button class="catalogue__barbtn" type="button" data-drive-close>Close</button>
+          <a class="catalogue__newtab" href={viewUrl} target="_blank" rel="noopener noreferrer">
+            Open in new tab
+          </a>
         </div>
-        <div class="catalogue__frame" data-drive-frame role="region" aria-label={`${name} catalogue viewer`}></div>
+        <div class="catalogue__frame">
+          <iframe src={embedUrl} title={`${name} catalogue`} loading="lazy" allow="fullscreen"></iframe>
+        </div>
       </div>
     </div>
   ) : mode === 'self' && selfViewer && selfPdf ? (
@@ -320,31 +328,17 @@ const fallbackMessage = `Hello JIE, I am interested in ${name} instruments. Plea
     panel.hidden = false;
     document.body.dataset.catalogueOpen = 'true';
     panel.scrollIntoView({ behavior: reduceMotion.matches ? 'auto' : 'smooth', block: 'start' });
-    panel
-      .querySelector<HTMLButtonElement>('[data-drive-close], [data-self-close]')
-      ?.focus({ preventScroll: true });
+    panel.querySelector<HTMLButtonElement>('[data-self-close]')?.focus({ preventScroll: true });
   }
 
   function closeViewer(panel: HTMLElement | null) {
     if (!panel || panel.hidden) return;
     panel.hidden = true;
-    const root = panel.closest<HTMLElement>('[data-drive], [data-self]');
-    const anyOpen = document.querySelector(
-      '[data-drive-panel]:not([hidden]), [data-self-panel]:not([hidden])',
-    );
+    const root = panel.closest<HTMLElement>('[data-self]');
+    const anyOpen = document.querySelector('[data-self-panel]:not([hidden])') !== null;
     document.body.dataset.catalogueOpen = anyOpen ? 'true' : 'false';
-    root?.querySelector<HTMLButtonElement>('[data-drive-open], [data-self-open]')?.focus({ preventScroll: true });
+    root?.querySelector<HTMLButtonElement>('[data-self-open]')?.focus({ preventScroll: true });
   }
-
-  document.querySelectorAll<HTMLElement>('[data-drive]').forEach((root) => {
-    const src = root.dataset.driveSrc;
-    const panel = root.querySelector<HTMLElement>('[data-drive-panel]');
-    const frame = root.querySelector<HTMLElement>('[data-drive-frame]');
-    root.querySelector<HTMLButtonElement>('[data-drive-open]')?.addEventListener('click', () => {
-      if (src) openViewer(frame, src, panel);
-    });
-    root.querySelector<HTMLButtonElement>('[data-drive-close]')?.addEventListener('click', () => closeViewer(panel));
-  });
 
   document.querySelectorAll<HTMLElement>('[data-self]').forEach((root) => {
     const src = root.dataset.selfViewer;
@@ -359,7 +353,7 @@ const fallbackMessage = `Hello JIE, I am interested in ${name} instruments. Plea
   document.addEventListener('keydown', (event) => {
     if (event.key !== 'Escape') return;
     document
-      .querySelectorAll<HTMLElement>('[data-drive-panel]:not([hidden]), [data-self-panel]:not([hidden])')
+      .querySelectorAll<HTMLElement>('[data-self-panel]:not([hidden])')
       .forEach((panel) => closeViewer(panel));
   });
 </script>

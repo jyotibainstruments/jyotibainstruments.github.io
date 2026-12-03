@@ -71,7 +71,7 @@ Dharwad has no office in the source. Its page covers "service area" content and 
 - Dropdowns use a button with `aria-expanded`, open on click and on hover for pointer devices, close on Esc and outside click, are fully keyboard operable. No hover-only behaviour.
 - Under 960px: hamburger opens a full-height sheet; groups are `<details>` accordions; the WhatsApp button sits pinned at the bottom of the sheet.
 
-**Floating WhatsApp button:** fixed bottom-right, 56px gold circle with glyph, `aria-label="Chat on WhatsApp"`, offset by `env(safe-area-inset-bottom)`. Hidden while the catalogue viewer is open.
+**Floating WhatsApp button:** fixed bottom-right, 56px gold circle with glyph, `aria-label="Chat on WhatsApp"`, offset by `env(safe-area-inset-bottom)`. Hidden while a certificate or self-hosted PDF viewer is open.
 
 **Footer** (`--crimson-900`, white text, full-colour logo on a white plate): columns for company summary and GSTIN; Services links; Products links; Contact (Belgaum lab and Hubli addresses, phones, emails). Bottom bar: copyright "© {current year} Jyotiba Instruments Enterprises", Privacy link. Ruler-tick strip above.
 
@@ -116,14 +116,16 @@ Dharwad has no office in the source. Its page covers "service area" content and 
 - `offices.json`: from CONTENT.md.
 - Validate all with Zod at build; a bad entry fails the build with a readable message.
 
-## 7. Catalogue viewer (`CatalogueViewer.astro`)
+## 7. Catalogue viewer (`CatalogueViewer.astro` and `CatalogueEmbed.astro`)
 
-The owner provides the PDFs (some will contain clickable WhatsApp links inside the PDF) and places them at `public/catalogues/<slug>.pdf`. You build the viewer.
-- **Facade first:** render a card with page-1 poster (`public/catalogues/<slug>.jpg` if present, otherwise a neutral cover with the brand name), the gold button "Open catalogue", a plain `<a href>` "Open PDF in a new tab" and "Download PDF". Nothing from PDF.js loads until the tap.
-- **On tap:** insert an `<iframe>` pointing to the self-hosted PDF.js viewer: `{base}pdfjs/web/viewer.html?file={encoded pdf url}#zoom=page-width` (and `#page=N` for category chips). Height `min(85svh, 900px)`, `title` set, plus a fullscreen toggle button on the wrapper.
+The owner provides the PDFs. Manufacturer catalogues are hosted on Google Drive and are shown in place.
+- **Drive catalogues are always visible:** render the Drive `/preview` iframe directly with `loading="lazy"`, a `title`, and 75vh mobile / 80vh desktop height. Keep an always-visible "Open in new tab" link and a WhatsApp enquiry around the viewer. Do not hide the PDF behind an "Open catalogue" button and do not remove the iframe when the visitor scrolls away.
+- **Product-area pages:** each area page shows all of its catalogues inline, one after another. The grouped data lives in `src/data/catalogues.json`; `CatalogueEmbed.astro` renders each entry.
+- **Originals stay unchanged:** the PDFs are displayed exactly as supplied. They contain no JIE-added WhatsApp links; enquiry buttons sit around the viewer.
+- **Self-hosted PDF.js** remains available for a small self-hosted file (`embed: "self"`): render a facade and insert an `<iframe>` only on tap, because PDF.js is heavier. No published catalogue currently uses this mode.
 - **PDF.js setup:** download the latest stable official `-dist.zip` release from github.com/mozilla/pdf.js/releases, unpack to `public/pdfjs/`, delete the sample PDF. Check the current release layout and docs before wiring it. Light theming only (toolbar in crimson via an override stylesheet linked from `viewer.html`); do not alter functionality.
 - **Critical:** PDF links must not navigate inside the iframe (wa.me refuses framing). Set the viewer's `externalLinkTarget` to open in a new tab (BLANK) via the supported option or event hook, or by patching the default in the self-hosted copy. Acceptance test: tapping a `wa.me` link inside a test PDF opens WhatsApp or a new tab, on desktop and on a phone.
-- **No-JS and crawlers:** the plain PDF anchor works without scripts.
+- **No-JS and crawlers:** Drive iframes are plain HTML and the "Open in new tab" link works without scripts. For self mode the plain PDF anchor works without scripts.
 - **Product-level enquiry bar** under the viewer: gold "Enquire on WhatsApp" opening `waLink({ subject: company })`, and a small input "Product name or code" that is appended to the message before opening.
 
 ## 8. SEO details

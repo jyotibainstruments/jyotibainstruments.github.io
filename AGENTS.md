@@ -20,11 +20,11 @@ An earlier draft of this site shipped invented phone numbers, GSTIN, addresses, 
 
 - **Astro** (latest stable, `output: 'static'`), TypeScript strict. Check docs.astro.build for current APIs before using them.
 - **Plain CSS**: global tokens in `src/styles/tokens.css`, component-scoped `<style>` blocks. No Tailwind, no UI framework, no CSS-in-JS.
-- **No client JS framework.** Interactivity is small vanilla `<script>` blocks only: mobile nav and dropdowns, carousel buttons, catalogue facade, analytics events.
+- **No client JS framework.** Interactivity is small vanilla `<script>` blocks only: mobile nav and dropdowns, carousel buttons, certificate and self-hosted PDF viewers, analytics events.
 - Fonts: self-hosted variable WOFF2 through Fontsource (`@fontsource-variable/plus-jakarta-sans` for headings, `@fontsource-variable/inter` for body), latin subset only, `font-display: swap`, preload the two files used above the fold.
 - Images: `astro:assets` (`<Image>`/`<Picture>`) with AVIF and WebP, explicit width and height, `loading="lazy"` except the single LCP image.
 - SEO: `@astrojs/sitemap`, JSON-LD built in typed helper functions, `trailingSlash: 'always'`.
-- PDF catalogues: self-hosted PDF.js viewer, loaded only after a tap (see BRIEF section 7). The owner supplies the PDFs; you build the viewer and pages.
+- PDF catalogues: manufacturer Drive catalogues are embedded inline with `loading="lazy"`; the self-hosted PDF.js viewer is used only for a small self-hosted file and loads after a tap (see BRIEF section 7). The owner supplies the PDFs; you build the viewer and pages.
 
 ## Commands
 
@@ -92,7 +92,7 @@ Contrast rules (measured; enforced by `scripts/check-contrast.mjs`):
 
 Targets on mobile Lighthouse for `/`, a service page and a company page: Performance 95+, Accessibility 100, Best Practices 100, SEO 100. LCP 2.0 s or better, CLS under 0.05, total blocking time near zero.
 - JS on the home page: 10 KB gzip or less (analytics excluded). CSS: 25 KB gzip or less site-wide.
-- PDF.js and all PDF files load only after a user tap.
+- Drive catalogue iframes use `loading="lazy"`; PDF.js and self-hosted PDF files load only after a user tap.
 - WCAG 2.2 AA: skip link, visible focus ring (gold, 3px), 44px minimum tap targets, keyboard-operable menus, `prefers-reduced-motion` respected (no auto-moving carousel under reduced motion).
 - Every image has a meaningful `alt` (or `alt=""` if decorative).
 

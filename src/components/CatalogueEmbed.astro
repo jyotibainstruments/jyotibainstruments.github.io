@@ -14,27 +14,16 @@ const { company, slug, title, pages, driveId } = Astro.props;
 
 const previewUrl = `https://drive.google.com/file/d/${driveId}/preview`;
 const viewUrl = `https://drive.google.com/file/d/${driveId}/view`;
-const panelId = `catalogue-${company.toLowerCase()}-${slug}`;
 const message = productEnquiry(`the ${company} ${title} catalogue`);
 ---
 
-<article class="embed" data-cat data-cat-src={previewUrl}>
+<article class="embed">
   <div class="embed__intro">
     <div class="embed__text">
       <h3 class="embed__title">{title}</h3>
       <p class="embed__meta">{company} catalogue · {pages} pages</p>
     </div>
     <div class="embed__actions">
-      <button
-        class="btn btn--primary"
-        type="button"
-        data-cat-open
-        data-catalogue-open={panelId}
-        aria-expanded="false"
-        aria-controls={panelId}
-      >
-        Open catalogue
-      </button>
       <a class="embed__newtab" href={viewUrl} target="_blank" rel="noopener noreferrer">
         Open in new tab
       </a>
@@ -46,17 +35,18 @@ const message = productEnquiry(`the ${company} ${title} catalogue`);
       />
     </div>
     <p class="embed__hint">
-      Opens below on tap. Nothing loads from Google Drive until you tap Open catalogue. Ask on WhatsApp with the
-      catalogue name and page for specifications and pricing.
+      Shown in place from Google Drive. Ask on WhatsApp with the catalogue name and page for specifications and
+      pricing.
     </p>
   </div>
 
-  <div class="embed__viewer" id={panelId} data-cat-panel hidden>
-    <div class="embed__bar">
-      <p class="embed__bar-title">{title}</p>
-      <button class="embed__close" type="button" data-cat-close>Close</button>
-    </div>
-    <div class="embed__frame" data-cat-frame role="region" aria-label={`${title} catalogue viewer`}></div>
+  <div class="embed__frame">
+    <iframe
+      src={previewUrl}
+      title={`${title} catalogue`}
+      loading="lazy"
+      allow="fullscreen"
+    ></iframe>
   </div>
 </article>
 
@@ -118,41 +108,11 @@ const message = productEnquiry(`the ${company} ${title} catalogue`);
     line-height: 1.6;
   }
 
-  .embed__viewer {
-    display: grid;
+  .embed__frame {
     overflow: hidden;
     border: 1px solid var(--line);
     border-radius: var(--radius-card);
     background: var(--surface);
-  }
-
-  .embed__bar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-3);
-    padding: var(--space-3) var(--space-4);
-    border-bottom: 1px solid var(--line-soft);
-  }
-
-  .embed__bar-title {
-    margin: 0;
-    font-size: var(--text-sm);
-    font-weight: 700;
-  }
-
-  .embed__close {
-    min-height: 44px;
-    padding: 0 var(--space-4);
-    border: 1px solid var(--line);
-    border-radius: 10px;
-    background: var(--surface);
-    color: var(--ink);
-    font: inherit;
-    font-size: var(--text-sm);
-    font-weight: 650;
-    cursor: pointer;
   }
 
   .embed__frame :global(iframe) {
@@ -169,56 +129,3 @@ const message = productEnquiry(`the ${company} ${title} catalogue`);
     }
   }
 </style>
-
-<script>
-  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-  const closers: Array<() => void> = [];
-
-  /* Hides the fixed mobile Call/WhatsApp bar while any catalogue viewer is open. */
-  const syncContactBars = () => {
-    const open = document.querySelector('[data-cat-panel]:not([hidden])') !== null;
-    document.body.dataset.catalogueOpen = open ? 'true' : 'false';
-  };
-
-  document.querySelectorAll<HTMLElement>('[data-cat]').forEach((root) => {
-    const src = root.dataset.catSrc;
-    const panel = root.querySelector<HTMLElement>('[data-cat-panel]');
-    const frame = root.querySelector<HTMLElement>('[data-cat-frame]');
-    const openButton = root.querySelector<HTMLButtonElement>('[data-cat-open]');
-    const closeButton = root.querySelector<HTMLButtonElement>('[data-cat-close]');
-    if (!src || !panel || !frame || !openButton) return;
-
-    const open = () => {
-      if (!frame.querySelector('iframe')) {
-        const iframe = document.createElement('iframe');
-        iframe.src = src;
-        iframe.title = frame.getAttribute('aria-label') ?? 'Catalogue viewer';
-        iframe.loading = 'lazy';
-        frame.appendChild(iframe);
-      }
-      panel.hidden = false;
-      syncContactBars();
-      openButton.setAttribute('aria-expanded', 'true');
-      panel.scrollIntoView({ behavior: reduceMotion.matches ? 'auto' : 'smooth', block: 'start' });
-      closeButton?.focus({ preventScroll: true });
-    };
-
-    const close = () => {
-      if (panel.hidden) return;
-      panel.hidden = true;
-      frame.querySelector('iframe')?.remove();
-      syncContactBars();
-      openButton.setAttribute('aria-expanded', 'false');
-      openButton.focus({ preventScroll: true });
-    };
-
-    closers.push(close);
-    openButton.addEventListener('click', open);
-    closeButton?.addEventListener('click', close);
-  });
-
-  document.addEventListener('keydown', (event) => {
-    if (event.key !== 'Escape') return;
-    closers.forEach((close) => close());
-  });
-</script>

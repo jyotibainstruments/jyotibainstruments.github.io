@@ -28,13 +28,13 @@
     {
       "title": "Analytics (only if enabled)",
       "body": [
-        "If website analytics have been enabled, a small script loads that records page views and link taps — for example that a catalogue was opened or a WhatsApp button tapped — together with basic browser and country information. Analytics are never required for the site to work: with the ID unset, no such script loads at all."
+        "If website analytics have been enabled, a small script loads that records page views and link taps — for example that a catalogue page was viewed or a WhatsApp button tapped — together with basic browser and country information. Analytics are never required for the site to work: with the ID unset, no such script loads at all."
       ]
     },
     {
       "title": "Embedded catalogues",
       "body": [
-        "When a catalogue is stored on Google Drive, it is loaded only after you tap “Open catalogue”; Google Drive may then set cookies as it serves the document. The site itself makes no request to Google before that tap."
+        "Catalogue pages embed PDFs served by Google Drive. When a page with an embedded catalogue is viewed, your browser requests the document from Google Drive, which may set cookies as it serves the document. Certificate PDFs load from Google Drive only after you tap the certificate’s open button. The rest of the site does not contact Google unless you visit a page with an embedded catalogue or open a certificate PDF. JIE does not add tracking or links inside the PDFs."
       ]
     },
     {

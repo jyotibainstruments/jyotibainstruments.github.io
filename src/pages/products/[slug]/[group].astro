@@ -62,7 +62,7 @@ const enquiryMessage = productEnquiry(`${company.name} ${group.title} catalogues
     heading={heading}
     intro={[
       group.summary,
-      'Open a catalogue below, then enquire on WhatsApp with the catalogue name and page for specifications and pricing.',
+      'The catalogues in this product area are shown below. Enquire on WhatsApp with the catalogue name and page for specifications and pricing.',
     ]}
     items={items}
   >
@@ -78,7 +78,7 @@ const enquiryMessage = productEnquiry(`${company.name} ${group.title} catalogues
     <SectionHeading
       id="group-catalogues"
       title="Catalogues"
-      intro={`${group.catalogues.length} ${group.catalogues.length === 1 ? 'catalogue' : 'catalogues'} · ${totalPages} pages in total. Nothing loads from Google Drive until you open a catalogue.`}
+      intro={`${group.catalogues.length} ${group.catalogues.length === 1 ? 'catalogue' : 'catalogues'} · ${totalPages} pages in total. Every catalogue is shown in place below.`}
     />
 
     <div class="catalogue-list">

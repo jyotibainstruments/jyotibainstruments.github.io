@@ -31,10 +31,10 @@ Run one phase per session with `/phase <number>`. Each phase ends with a green `
 - Acceptance: every page has unique title, description, one h1; no invented facts (run the content check in `/audit`).
 
 ## Phase 5: Products and catalogue viewer
-- Download PDF.js official release into `public/pdfjs/`; implement `CatalogueViewer` facade, new-tab external links, fullscreen, `#page=` chips, enquiry bar.
+- Download PDF.js official release into `public/pdfjs/`; implement `CatalogueViewer` and `CatalogueEmbed` (Drive catalogues inline, self-hosted PDF.js facade, new-tab external links, fullscreen, `#page=` chips, enquiry bar).
 - Products hub and `[company]` pages generated from `companies.json`. For testing only, create a throwaway 3-page PDF containing a `wa.me` link and verify the link opens outside the iframe. Delete the test PDF afterwards.
 - Add `PUBLIC_SHOW_DRAFTS` handling; verify a production build omits unpublished companies from pages, nav, carousel and sitemap.
-- Acceptance: viewer works on a 360px-wide viewport and on desktop; nothing from PDF.js loads before the tap (check the network panel or a Playwright request log).
+- Acceptance: viewer works on a 360px-wide viewport and on desktop; Drive catalogue iframes are present in the HTML and lazy-loaded, while PDF.js loads only after the tap in self mode (check the network panel or a Playwright request log).
 
 ## Phase 6: Clients, About, Contact, Locations, legal
 - Clients page by sector, About, Contact (all offices, `tel:` and `mailto:` links, map links), `/locations/` hub with Belgaum, Hubli and Dharwad pages per the 250-word rule, Privacy, branded 404.

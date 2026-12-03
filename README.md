@@ -117,7 +117,7 @@ Brand seeds live in `src/data/companies.json` (Mahr, Mitutoyo, Insize, Baker, WI
 
 Notes:
 
-- `catalogue.embed` is `drive` for uploaded annotated copies, `external` for a manufacturer's website link plus WhatsApp, and `self` for a small self-hosted PDF.js file. Nothing from Google loads before a visitor taps "Open catalogue".
+- `catalogue.embed` is `drive` for a Drive-hosted catalogue shown inline, `external` for a manufacturer's website link plus WhatsApp, and `self` for a small self-hosted PDF.js file (the only mode still opened on tap). Drive catalogues render with `loading="lazy"`; Google Drive is contacted when a page with an embedded catalogue is viewed.
 - The Mitutoyo copy is ~192 MB; Drive previews can fail on files that large. `npm run catalogues:build -- mitutoyo -- --split 250` writes smaller parts. Test a real embed before granting permission.
 - Mahr publishes the 49-page `inbox/Catalogues/MAHR/MAHR.pdf` as supplied, so it is not annotated. The larger `Mahr-Metrology-EN-US.pdf` (676 pages) stays available for the annotation pipeline but is not published. The older official Mahr flipbook is never scraped.
 - `PUBLIC_SHOW_DRAFTS=1 npm run dev` previews unpublished companies during development only.
@@ -128,7 +128,7 @@ Insize publishes the 21 catalogues exactly as supplied, grouped into eight produ
 
 - `company` must match a slug in `companies.json`. A company may have either a single `catalogue` object or grouped entries, never both.
 - Each group has a `slug`, `title` and `summary`; each catalogue has a `slug`, `title`, `pages`, `permission` and `driveId`.
-- `/products/insize/` lists the areas and all 21 titles; `/products/insize/<group>/` embeds that area's catalogues with `CatalogueEmbed`. Nothing loads from Drive before the visitor taps "Open catalogue".
+- `/products/insize/` lists the areas and all 21 titles; `/products/insize/<group>/` embeds that area's catalogues with `CatalogueEmbed`. Every catalogue is shown in place and lazily loaded as the visitor scrolls; there is no per-catalogue "Open catalogue" button.
 - All 21 entries are `permission: "granted"` with a public Drive ID. `npm run catalogues:check` fails a published company if any entry lacks either, if a Drive ID is reused, if a company has both data sources, or if `public/Catalogues` exists.
 - Source PDFs live in `inbox/Catalogues/INSIZE/` (git-ignored). Never copy them into `public/`.
 - To update a catalogue, use "Manage versions" on the same Drive file so the ID stays valid, then update `pages` if the page count changed.
