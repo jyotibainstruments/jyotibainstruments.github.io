@@ -105,10 +105,10 @@ Rules that must not drift:
 
 ## Adding or updating a brand catalogue (annotated copy)
 
-Brand seeds live in `src/data/companies.json` (Mahr, Mitutoyo, Insize, Baker, WIKA, Marvel). Every catalogue starts `permission: "pending"` and `published: false`; only the owner may publish one. Insize is the exception: it publishes the supplied originals through `src/data/catalogues.json` (see the next section), not through this annotated-copy flow.
+Brand seeds live in `src/data/companies.json` (Mahr, Mitutoyo, Insize, Baker, WIKA, Marvel). Every catalogue starts `permission: "pending"` and `published: false`; only the owner may publish one. Insize and Mahr are exceptions: Insize publishes the supplied originals through `src/data/catalogues.json` (see the next section), and Mahr publishes `inbox/Catalogues/MAHR/MAHR.pdf` through its single catalogue record with `enquirePdfBuilt: false`. Neither uses the annotated-copy flow below.
 
 1. **Put the manufacturer's PDF in `inbox/Catalogues/`.** This folder is git-ignored; originals are never edited or committed.
-2. **Build the annotated copy:** `npm run catalogues:build -- <brand>` (for example `mahr`). Omit the brand to process every mapped catalogue. Output goes to `build/catalogues/<brand>/<brand>-enquire.pdf`; extracted rows and reports go to `build/catalogues/` and `reports/catalogues/`, all git-ignored.
+2. **Build the annotated copy:** `npm run catalogues:build -- <brand>` (for example `marvel`). Omit the brand to process every mapped catalogue. Output goes to `build/catalogues/<brand>/<brand>-enquire.pdf`; extracted rows and reports go to `build/catalogues/` and `reports/catalogues/`, all git-ignored.
 3. **Review the QA report and contact sheet:** `npm run catalogues:qa -- <brand>`, then open `reports/catalogues/<brand>/review.html`. Check that codes, names and link boxes make sense. Automated checks cannot replace this review.
 4. **Upload the PDF to Google Drive** with the **same filename**. For an update, use "Manage versions" on the existing Drive file so the link keeps working. Set "Anyone with the link: Viewer".
 5. **Paste the Drive file ID** into `companies.json` as `catalogue.driveId`.
@@ -119,7 +119,7 @@ Notes:
 
 - `catalogue.embed` is `drive` for uploaded annotated copies, `external` for a manufacturer's website link plus WhatsApp, and `self` for a small self-hosted PDF.js file. Nothing from Google loads before a visitor taps "Open catalogue".
 - The Mitutoyo copy is ~192 MB; Drive previews can fail on files that large. `npm run catalogues:build -- mitutoyo -- --split 250` writes smaller parts. Test a real embed before granting permission.
-- A Mahr PDF has now been supplied (`Mahr-Metrology-EN-US.pdf`) and is built like the other brands. The older official Mahr flipbook is never scraped.
+- Mahr publishes the 49-page `inbox/Catalogues/MAHR/MAHR.pdf` as supplied, so it is not annotated. The larger `Mahr-Metrology-EN-US.pdf` (676 pages) stays available for the annotation pipeline but is not published. The older official Mahr flipbook is never scraped.
 - `PUBLIC_SHOW_DRAFTS=1 npm run dev` previews unpublished companies during development only.
 
 ## Product-area catalogues (Insize originals)
@@ -137,7 +137,7 @@ Insize publishes the 21 catalogues exactly as supplied, grouped into eight produ
 ## Change the WhatsApp number
 
 - The number lives in **one place**: `whatsapp` inside `src/config/site.ts`. Every WhatsApp button on the site is built from it; it is never hard-coded in components. The catalogue tools read the same value, so they never retype it either.
-- The pre-filled message templates live in `src/lib/whatsapp.ts` (`productEnquiry`, `serviceEnquiry`). The template inside each annotated catalogue PDF also includes the number, so changing it means rebuilding and re-uploading every published catalogue before the update goes live. The Insize product-area PDFs are unchanged and contain no number, so they need no rebuild.
+- The pre-filled message templates live in `src/lib/whatsapp.ts` (`productEnquiry`, `serviceEnquiry`). The template inside each annotated catalogue PDF also includes the number, so changing it means rebuilding and re-uploading every annotated catalogue before the update goes live. The Insize product-area PDFs and the Mahr original are unchanged and contain no number, so they need no rebuild.
 - Each button carries a `data-wa="<placement>"` attribute used by analytics.
 
 ## Analytics (optional)

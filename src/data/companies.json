@@ -6,14 +6,14 @@
     "intro": null,
     "categories": [],
     "highlights": [],
-    "published": false,
+    "published": true,
     "confirmed": true,
     "catalogue": {
-      "permission": "pending",
+      "permission": "granted",
       "embed": "drive",
-      "driveId": null,
+      "driveId": "1yiZpYxrnlwi4SfNytSrlbxFnaex0bbef",
       "officialUrl": "https://metrology.mahr.com/fileadmin/catalogs/OnlineCatalogs/Mahr-Metrology/index.php?catalog=Mahr-Metrology-EN-US&lang=en",
-      "enquirePdfBuilt": true
+      "enquirePdfBuilt": false
     }
   },
   {

@@ -63,7 +63,8 @@ for (const company of companies) {
 
     console.log(
       `  ${company.slug.padEnd(10)} embed=${embed.padEnd(8)} permission=${permission.padEnd(8)} ` +
-        `drive=${driveId ? 'yes' : 'no'} official=${officialUrl ? 'yes' : 'no'} published=${company.published ? 'yes' : 'no'}`,
+        `drive=${driveId ? 'yes' : 'no'} official=${officialUrl ? 'yes' : 'no'} ` +
+        `pdf=${cat.enquirePdfBuilt ? 'annotated' : 'original'} published=${company.published ? 'yes' : 'no'}`,
     );
 
     if (driveId && permission !== 'granted') {
@@ -83,9 +84,6 @@ for (const company of companies) {
     }
     if (embeddable && !company.published) {
       warn(`${company.slug}: embeddable but not published`);
-    }
-    if (permission === 'granted' && embed === 'drive' && !cat.enquirePdfBuilt) {
-      warn(`${company.slug}: permission granted but enquirePdfBuilt is false — was the annotated copy uploaded?`);
     }
     if (embed === 'external' && !officialUrl) {
       warn(`${company.slug}: external catalogue mode has no officialUrl; only the WhatsApp enquiry will show`);

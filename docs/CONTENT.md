@@ -190,3 +190,11 @@ See `docs/CERTIFICATES_EXTRACTED.md` for exact printed wording, constraints, and
 - **Permission and display.** The owner approved publication on 2026-12-02 and every entry is `permission: "granted"` with a Drive file ID. Written permission from Insize is not on file (`OPEN_QUESTIONS.md` item 20). This approval covers these Insize catalogues only; no other brand may be published from it.
 - **No annotations.** The PDFs are displayed exactly as supplied. They contain no JIE-added WhatsApp links; the enquiry buttons are on the page around the viewer. Nothing loads from Google Drive until the visitor taps "Open catalogue".
 - **No new brand or dealer wording.** These pages do not add "authorised", "official" or "distributor" wording. The only Insize authorisation statement remains the confirmed dealer certificate wording in section 3.
+
+## 14. Mahr catalogue page (owner-approved 2026-12-03)
+
+- **Mahr catalogue.** JIE supplied a 49-page Mahr catalogue PDF and a public Google Drive link. It is published unchanged at `/products/mahr/`.
+- **What it covers.** The file contains Mahr digital calipers, digital micrometers, digital and mechanical indicators, universal calipers, surface roughness instruments and height gauges. These are the product families printed in the catalogue; do not add codes, measuring ranges, prices or performance claims from it to the page. The embedded PDF is the source.
+- **Permission and display.** The owner approved publication by supplying the public Drive link on 2026-12-03. `companies.json` records `permission: "granted"`, the Drive file ID and `published: true`. Written permission from Mahr is not on file (`OPEN_QUESTIONS.md` item 20).
+- **No annotations.** The PDF is displayed exactly as supplied. It contains no JIE-added WhatsApp links; the enquiry buttons are on the page around the viewer. Nothing loads from Google Drive until the visitor taps "Open catalogue".
+- **No new brand wording.** The page adds no "authorised", "official" or "distributor" wording. The only Mahr authorisation statement remains the confirmed certificate wording in section 3, limited to Belgaum and Hubli and valid until 31 December 2026.
